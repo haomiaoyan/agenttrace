@@ -45,10 +45,12 @@
 
   /* 字号尺度：标题只有一级，屏内不再各自写 clamp，
      否则滚动时标题大小会跳。
-     ZH 上限 104px 是量出来的：两栏版式下左栏 672px，
-     「从需求到交付」六个汉字在 104px 时约 624px，能整行放下。
-     EN 单独一组（见下方 :lang(en)）："from request to delivery"
-     在 104px 时需要 982px，是同一个左栏的 1.46 倍。 */
+     ZH 上限取 104px。实测（Chrome，document.fonts.ready 之后）：
+       1440px 视口下 fs=103.68px，两行 ink 分别 496.6 / 596.0，左栏 671.6
+       1180px 视口下 fs=84.96px，两行 ink 分别 407.0 / 488.4，左栏 576.7
+     两种宽度下都在栏内，ZH 不需要更小的上限。
+     EN 则必须单独一组（见下方 :lang(en)）：同为 1440px 视口，
+     "from request to delivery" 在 104px 时 ink=1020.8，超过左栏 671.6。 */
   --fs-display: clamp(46px, 7.2vw, 104px);
   --fs-h2: clamp(30px, 4.2vw, 58px);
   --lh-h2: 1.06;
@@ -87,11 +89,14 @@
 }
 
 /* ── 英文字号独立刻度 ──
-   拉丁字形在这个字号下比汉字窄得多，但 EN 字符串本身更长：
-   "from request to delivery" 在 104px 时需要 982px，而两栏左栏只有 672px。
-   若沿用 ZH 的 clamp 上限，文字会横向溢出自己的列并压到右侧目录上
-   （实测 1280px 时越界 247px）。这里给 EN 一组更小的上限，
-   让最长的一行在左栏内自然放下。
+   拉丁字形在这个字号下比汉字窄得多，但 EN 字符串本身更长。
+   实测（Chrome，document.fonts.ready 之后，1440px 视口）：
+     "from request to delivery"  ink@104px = 1020.8，ink@68px = 643.7，
+                                 ink@40px  = 350.5
+     该视口下左栏（.section__head）宽 671.6。
+   即 104px 时必然溢出左栏；68px 在 1440px 视口内单行放得下，
+   在更窄的视口（如 1280px，左栏 625.6）则会自然折成两行——
+   EN 已取消 nowrap，折行是预期行为，不是缺陷。
 
    用 :lang(en) 而不是 [lang='en']：i18n 把 documentElement.lang 写成
    'zh-CN'/'en'，属性等值匹配对 'zh-CN' 恒不命中；:lang() 按语言子树匹配。 */
