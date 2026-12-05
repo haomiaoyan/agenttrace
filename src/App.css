@@ -1,0 +1,585 @@
+/* ────────────────────────────────────────────────────────────────
+   AgentTrace 页面骨架样式
+   版式只有两条垂直锚线：正文左缘与 stage 左缘（≥980px 时并排）。
+   每屏一格，不再套卡片盒子——八屏里只有决策表与闸门清单是「表格」语义。
+   ──────────────────────────────────────────────────────────────── */
+
+main {
+  display: block;
+  padding-top: var(--nav-h);
+}
+
+.section {
+  position: relative;
+  padding: clamp(64px, 9vh, 120px) var(--pad);
+  border-top: 1px solid var(--line);
+}
+
+.section:first-of-type {
+  border-top: none;
+}
+
+.section__inner {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(28px, 4vw, 56px);
+  width: 100%;
+  max-width: var(--maxw);
+  margin: 0 auto;
+}
+
+@media (min-width: 980px) {
+  .section[data-split] .section__inner {
+    grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
+    align-items: start;
+  }
+}
+
+/* ── 屏头 ── */
+
+.section__head {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+.section__kicker {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.18em;
+  color: var(--accent);
+}
+
+.section__kicker::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  max-width: 96px;
+  background: linear-gradient(90deg, var(--line-strong), transparent);
+}
+
+.section__title {
+  font-size: var(--fs-h2);
+  line-height: var(--lh-h2);
+  letter-spacing: var(--ls-h2);
+  font-weight: 550;
+  color: var(--text);
+  text-wrap: balance;
+}
+
+.section__lede {
+  max-width: 52ch;
+  font-size: var(--fs-lede);
+  line-height: 1.62;
+  color: var(--text-2);
+  text-wrap: pretty;
+}
+
+.section__lede2 {
+  max-width: 52ch;
+  font-size: 14px;
+  line-height: 1.68;
+  color: var(--text-3);
+  text-wrap: pretty;
+}
+
+/* ── stage：canvas 或交互占位的画布区 ── */
+
+.section__stage {
+  position: relative;
+  min-width: 0;
+}
+
+.stage {
+  position: relative;
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background:
+    /* 极淡的网格，让空 stage 读作「绘图区」而不是漏了内容 */
+    linear-gradient(to right, var(--line) 1px, transparent 1px) 0 0 / 48px 48px,
+    linear-gradient(to bottom, var(--line) 1px, transparent 1px) 0 0 / 48px 48px,
+    var(--bg-sunken);
+  overflow: hidden;
+}
+
+/* 四角刻度：给绘图区一个「仪器面板」的读法，纯 CSS */
+.stage::before,
+.stage::after {
+  content: '';
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  border-color: var(--accent);
+  border-style: solid;
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+.stage::before {
+  top: 8px;
+  left: 8px;
+  border-width: 1px 0 0 1px;
+}
+
+.stage::after {
+  bottom: 8px;
+  right: 8px;
+  border-width: 0 1px 1px 0;
+}
+
+.stage--tall {
+  aspect-ratio: 4 / 3;
+}
+
+.stage--wide {
+  aspect-ratio: 16 / 9;
+}
+
+.stage__canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.stage__caption {
+  position: absolute;
+  left: 12px;
+  bottom: 10px;
+  z-index: 1;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.1em;
+  color: var(--text-3);
+  pointer-events: none;
+}
+
+/* ── 第 1 屏：开场 ── */
+
+.hero {
+  min-height: calc(100vh - var(--nav-h));
+  display: flex;
+  align-items: center;
+  padding-block: clamp(48px, 8vh, 96px);
+}
+
+.hero .section__inner {
+  gap: clamp(24px, 3vw, 40px);
+}
+
+@media (min-width: 980px) {
+  /* 开场也走两栏：右栏是八屏目录，不是留白 */
+  .hero .section__inner {
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+    align-items: end;
+    gap: clamp(40px, 5vw, 80px);
+  }
+}
+
+.hero__title {
+  font-size: var(--fs-display);
+  line-height: 0.98;
+  letter-spacing: -0.042em;
+  font-weight: 520;
+  color: var(--text);
+  text-wrap: balance;
+}
+
+/* 语义分两行，各自不换行——交给浏览器自动断行会断在「从」后面，
+   把「从需求到交付」拆成「从」+「需求到交付」。 */
+.hero__title-line {
+  display: block;
+  white-space: nowrap;
+}
+
+.hero__lede {
+  max-width: 46ch;
+  font-size: clamp(16px, 1.35vw, 19px);
+  line-height: 1.6;
+  color: var(--text-2);
+}
+
+.hero__lede2 {
+  max-width: 44ch;
+  font-size: 14px;
+  line-height: 1.7;
+  color: var(--text-3);
+}
+
+/* 四个事实：一条横向标尺，不用四张卡片 */
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 clamp(24px, 4vw, 56px);
+  margin-top: clamp(12px, 2vh, 24px);
+  border-top: 1px solid var(--line);
+  padding-top: 18px;
+}
+
+.facts__item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-block: 4px;
+}
+
+.facts__v {
+  font-family: var(--font-mono);
+  font-size: 20px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.facts__k {
+  font-size: 11.5px;
+  letter-spacing: 0.06em;
+  color: var(--text-3);
+}
+
+.hero__scroll {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: clamp(20px, 4vh, 40px);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+
+.hero__scroll-line {
+  width: 40px;
+  height: 1px;
+  background: var(--line-strong);
+}
+
+/* 开场右栏：八屏目录。放在 value-ends 处，和标题底部对齐 */
+.hero__index {
+  border-top: 1px solid var(--line-strong);
+  padding-top: 10px;
+}
+
+.index__head {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--text-3);
+  padding-bottom: 10px;
+}
+
+.index__row {
+  display: grid;
+  grid-template-columns: 26px auto minmax(0, 1fr);
+  align-items: baseline;
+  gap: 12px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--line);
+  transition:
+    color 180ms var(--ease),
+    padding-left 220ms var(--ease);
+}
+
+.index__num {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.08em;
+  color: var(--text-3);
+  transition: color 180ms var(--ease);
+}
+
+.index__label {
+  font-size: 13.5px;
+  letter-spacing: 0.01em;
+  color: var(--text-2);
+  white-space: nowrap;
+  transition: color 180ms var(--ease);
+}
+
+.index__rule {
+  height: 1px;
+  background: var(--line);
+  transition: background-color 180ms var(--ease);
+}
+
+.index__row:hover,
+.index__row:focus-visible {
+  color: var(--accent);
+  padding-left: 6px;
+}
+
+.index__row:hover .index__num,
+.index__row:focus-visible .index__num,
+.index__row:hover .index__label,
+.index__row:focus-visible .index__label {
+  color: var(--accent);
+}
+
+.index__row:hover .index__rule {
+  background: var(--accent);
+}
+
+/* ── 第 4 屏：决策表 ── */
+
+.decisions {
+  border-top: 1px solid var(--line);
+}
+
+.decision {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr);
+  gap: 4px 14px;
+  align-items: baseline;
+  padding: 11px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.decision__id {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  color: var(--accent);
+}
+
+.decision__v {
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--text-2);
+}
+
+@media (min-width: 720px) {
+  .decisions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: clamp(24px, 3vw, 48px);
+  }
+
+  .decision:nth-child(1),
+  .decision:nth-child(2) {
+    border-top: none;
+  }
+}
+
+/* ── 第 5 屏：日志条 ── */
+
+.logline {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg-sunken);
+}
+
+.logline__row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 10px;
+  align-items: baseline;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.logline__t {
+  color: var(--text-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.logline__cmd {
+  color: var(--text-2);
+  word-break: break-word;
+}
+
+.logline__cmd em {
+  font-style: normal;
+  color: var(--accent);
+}
+
+/* ── 第 6 屏：闸门清单 ── */
+
+.gate {
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--line);
+}
+
+.gate__row {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 10px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+  color: var(--text-2);
+}
+
+.gate__id {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.08em;
+  color: var(--text-3);
+}
+
+.gate__state {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+/* ── 第 7 屏：八阶段流程（canvas 的文字等价版） ── */
+
+.flow {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 clamp(16px, 2.4vw, 32px);
+  margin-top: 14px;
+  border-top: 1px solid var(--line);
+}
+
+@media (min-width: 640px) {
+  .flow {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.flow__step {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 12px;
+  color: var(--text-2);
+}
+
+.flow__num {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  color: var(--accent);
+}
+
+.flow__label {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* ── 第 8 屏：尾声 ── */
+
+.coda {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(28px, 4vw, 44px);
+  padding-bottom: clamp(48px, 8vh, 96px);
+}
+
+/* 第 8 屏两个开关的当前状态。不是装饰：值随顶栏控件实时变化 */
+.coda__switches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px clamp(24px, 3vw, 48px);
+  padding-bottom: 4px;
+}
+
+.coda__switch {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.coda__switch dt {
+  font-size: 12px;
+  color: var(--text-3);
+}
+
+.coda__switch dd {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  color: var(--accent);
+}
+
+.coda__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+  color: var(--text-3);
+}
+
+/* 版权行单独限字号：底栏里同时放着「回到开场」这个可点目标，
+   不能把它一起压成 10.5px 的说明文字。 */
+.coda__meta {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.coda__back {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--text-2);
+  transition: color 200ms var(--ease);
+}
+
+.coda__back:hover {
+  color: var(--accent);
+}
+
+.coda__back svg {
+  transition: transform 240ms var(--ease);
+}
+
+.coda__back:hover svg {
+  transform: translateY(-2px);
+}
+
+/* ── 屏间距与小屏压缩 ── */
+
+@media (max-width: 720px) {
+  .section {
+    padding-block: clamp(48px, 7vh, 72px);
+  }
+
+  .hero {
+    min-height: auto;
+    padding-block: clamp(40px, 9vh, 72px) clamp(48px, 8vh, 80px);
+  }
+
+  .stage--tall {
+    aspect-ratio: 5 / 4;
+  }
+
+  .facts {
+    gap: 14px 28px;
+  }
+
+  .facts__v {
+    font-size: 17px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .coda__back svg {
+    transition-duration: 0.01ms;
+  }
+}

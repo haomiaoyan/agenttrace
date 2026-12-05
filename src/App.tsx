@@ -1,0 +1,308 @@
+import TopBar from './components/TopBar';
+import ScrollProgress from './components/ScrollProgress';
+import BackToTop from './components/BackToTop';
+import RawSnippetButton from './components/RawSnippetButton';
+import { useI18n } from './i18n';
+import { useTheme } from './theme';
+import { useActiveSection } from './hooks/useActiveSection';
+import './App.css';
+
+/**
+ * 八屏 id 是 Phase 2 的契约：section#s1..s8 与 canvas#canvas-s2/s3/s5/s6/s7
+ * 必须在后续阶段保持不变，动效层按这些 id 挂载。
+ */
+const SECTION_IDS = ['s1', 's2', 's3', 's4', 's5', 's6', 's7', 's8'] as const;
+
+const DECISION_IDS = [
+  'd1', 'd2', 'd3', 'd4', 'd5',
+  'd6', 'd7', 'd8', 'd9', 'd10',
+  'd11', 'd12', 'd13', 'd14', 'd15',
+] as const;
+
+const GATE_IDS = ['gate1', 'gate2', 'gate3', 'gate4', 'gate5'] as const;
+
+const STAGE_IDS = [
+  'stage.1', 'stage.2', 'stage.3', 'stage.4',
+  'stage.5', 'stage.6', 'stage.7', 'stage.8',
+] as const;
+
+export default function App() {
+  const { t, lang } = useI18n();
+  const { theme } = useTheme();
+  const activeId = useActiveSection(SECTION_IDS);
+
+  const sections = SECTION_IDS.map((id) => ({
+    id,
+    label: t(`nav.${id}`),
+  }));
+
+  return (
+    <>
+      {/* 键盘用户进正文前要先跳过顶栏的导航与两个开关 */}
+      <a className="skip-link" href="#s1">
+        {t('a11y.skip')}
+      </a>
+
+      <ScrollProgress />
+      <TopBar sections={sections} activeId={activeId} />
+
+      <main id="main">
+        {/* ── 1 开场 ── */}
+        <section id="s1" className="section hero" aria-labelledby="s1-title">
+          <div className="section__inner">
+            <div className="section__head">
+              <p className="section__kicker">{t('s1.kicker')}</p>
+              <h1 id="s1-title" className="hero__title">
+                <span className="hero__title-line">{t('s1.title1')}</span>
+                <span className="hero__title-line">{t('s1.title2')}</span>
+              </h1>
+              <p className="hero__lede">{t('s1.lede')}</p>
+              <p className="hero__lede2">{t('s1.lede2')}</p>
+
+              <div className="facts">
+                <div className="facts__item">
+                  <span className="facts__v">{t('s1.fact1v')}</span>
+                  <span className="facts__k">{t('s1.fact1')}</span>
+                </div>
+                <div className="facts__item">
+                  <span className="facts__v">{t('s1.fact2v')}</span>
+                  <span className="facts__k">{t('s1.fact2')}</span>
+                </div>
+                <div className="facts__item">
+                  <span className="facts__v">{t('s1.fact3v')}</span>
+                  <span className="facts__k">{t('s1.fact3')}</span>
+                </div>
+                <div className="facts__item">
+                  <span className="facts__v">{t('s1.fact4v')}</span>
+                  <span className="facts__k">{t('s1.fact4')}</span>
+                </div>
+              </div>
+            </div>
+
+            {/* 右栏：本页八屏的目录。开场不给空白，直接摊开全篇要讲什么 */}
+            <nav className="hero__index" aria-label={t('common.contents')}>
+              <p className="index__head">{t('common.contents')}</p>
+              <ol className="index">
+                {sections.map((s, i) => (
+                  <li key={s.id}>
+                    <a className="index__row" href={`#${s.id}`}>
+                      <span className="index__num">{String(i + 1).padStart(2, '0')}</span>
+                      <span className="index__label">{s.label}</span>
+                      <span className="index__rule" aria-hidden="true" />
+                    </a>
+                  </li>
+                ))}
+              </ol>
+            </nav>
+          </div>
+        </section>
+
+        {/* ── 2 skill 发现 ── */}
+        <section id="s2" className="section" data-split aria-labelledby="s2-title">
+          <div className="section__inner">
+            <div className="section__head">
+              <p className="section__kicker">{t('s2.kicker')}</p>
+              <h2 id="s2-title" className="section__title">
+                {t('s2.title')}
+              </h2>
+              <p className="section__lede">{t('s2.lede')}</p>
+              <p className="section__lede2">{t('s2.lede2')}</p>
+            </div>
+            <div className="section__stage">
+              <figure className="stage stage--tall" data-figure="trace-graph">
+                <canvas id="canvas-s2" className="stage__canvas" aria-label={t('s2.canvas')} />
+                <figcaption className="stage__caption">{t('s2.canvas')}</figcaption>
+              </figure>
+            </div>
+          </div>
+        </section>
+
+        {/* ── 3 工作区扫描 ── */}
+        <section id="s3" className="section" data-split aria-labelledby="s3-title">
+          <div className="section__inner">
+            <div className="section__head">
+              <p className="section__kicker">{t('s3.kicker')}</p>
+              <h2 id="s3-title" className="section__title">
+                {t('s3.title')}
+              </h2>
+              <p className="section__lede">{t('s3.lede')}</p>
+              <p className="section__lede2">{t('s3.lede2')}</p>
+            </div>
+            <div className="section__stage">
+              <figure className="stage stage--wide" data-figure="repo-graph">
+                <canvas id="canvas-s3" className="stage__canvas" aria-label={t('s3.canvas')} />
+                <figcaption className="stage__caption">{t('s3.canvas')}</figcaption>
+              </figure>
+            </div>
+          </div>
+        </section>
+
+        {/* ── 4 计划 ── */}
+        <section id="s4" className="section" data-split aria-labelledby="s4-title">
+          <div className="section__inner">
+            <div className="section__head">
+              <p className="section__kicker">{t('s4.kicker')}</p>
+              <h2 id="s4-title" className="section__title">
+                {t('s4.title')}
+              </h2>
+              <p className="section__lede">{t('s4.lede')}</p>
+              <p className="section__lede2">{t('s4.lede2')}</p>
+            </div>
+            <div className="section__stage">
+              <dl className="decisions">
+                {DECISION_IDS.map((id) => (
+                  <div key={id} className="decision">
+                    <dt className="decision__id">{id.toUpperCase()}</dt>
+                    <dd className="decision__v">{t(id)}</dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
+          </div>
+        </section>
+
+        {/* ── 5 工具调用 ── */}
+        <section id="s5" className="section" data-split aria-labelledby="s5-title">
+          <div className="section__inner">
+            <div className="section__head">
+              <p className="section__kicker">{t('s5.kicker')}</p>
+              <h2 id="s5-title" className="section__title">
+                {t('s5.title')}
+              </h2>
+              <p className="section__lede">{t('s5.lede')}</p>
+              <p className="section__lede2">{t('s5.lede2')}</p>
+            </div>
+            <div className="section__stage">
+              <div className="logline">
+                <div className="logline__row">
+                  <span className="logline__t">T+00:12</span>
+                  <span className="logline__cmd">
+                    rm .agents/skills/<em>grill-me</em> .agents/skills/<em>grill</em>
+                  </span>
+                </div>
+                <div className="logline__row">
+                  <span className="logline__t">T+00:13</span>
+                  <span className="logline__cmd">{t('s5.logLabel')} → 44872 bytes</span>
+                </div>
+                {/* D15：入口展开的是已脱敏片段，标签明写「已脱敏」 */}
+                <RawSnippetButton snippet={t('s5.snippet')} label={t('s5.snippetLabel')} />
+              </div>
+              <figure className="stage stage--wide" data-figure="trace-graph" style={{ marginTop: 16 }}>
+                <canvas id="canvas-s5" className="stage__canvas" aria-label={t('s5.canvas')} />
+                <figcaption className="stage__caption">{t('s5.canvas')}</figcaption>
+              </figure>
+            </div>
+          </div>
+        </section>
+
+        {/* ── 6 审查 ── */}
+        <section id="s6" className="section" data-split aria-labelledby="s6-title">
+          <div className="section__inner">
+            <div className="section__head">
+              <p className="section__kicker">{t('s6.kicker')}</p>
+              <h2 id="s6-title" className="section__title">
+                {t('s6.title')}
+              </h2>
+              <p className="section__lede">{t('s6.lede')}</p>
+              <p className="section__lede2">{t('s6.lede2')}</p>
+            </div>
+            <div className="section__stage">
+              <ul className="gate">
+                {GATE_IDS.map((id, i) => (
+                  <li key={id} className="gate__row">
+                    <span className="gate__id">G{String(i + 1).padStart(2, '0')}</span>
+                    <span>{t(id)}</span>
+                    <span className="gate__state">{t('gate.state')}</span>
+                  </li>
+                ))}
+              </ul>
+              <figure className="stage stage--wide" data-figure="trace-graph" style={{ marginTop: 16 }}>
+                <canvas id="canvas-s6" className="stage__canvas" aria-label={t('s6.canvas')} />
+                <figcaption className="stage__caption">{t('s6.canvas')}</figcaption>
+              </figure>
+            </div>
+          </div>
+        </section>
+
+        {/* ── 7 交付：八阶段流程图 ── */}
+        <section id="s7" className="section" data-split aria-labelledby="s7-title">
+          <div className="section__inner">
+            <div className="section__head">
+              <p className="section__kicker">{t('s7.kicker')}</p>
+              <h2 id="s7-title" className="section__title">
+                {t('s7.title')}
+              </h2>
+              <p className="section__lede">{t('s7.lede')}</p>
+              <p className="section__lede2">{t('s7.lede2')}</p>
+            </div>
+            <div className="section__stage">
+              <figure className="stage stage--wide" data-figure="stage-flow">
+                <canvas id="canvas-s7" className="stage__canvas" aria-label={t('s7.canvas')} />
+                <figcaption className="stage__caption">{t('s7.canvas')}</figcaption>
+              </figure>
+              {/* 八阶段的文字版：canvas 未挂载时流程仍可读，
+                  挂载后这里同时是 canvas 的无障碍等价文本 */}
+              <ol className="flow">
+                {STAGE_IDS.map((id, i) => (
+                  <li key={id} className="flow__step">
+                    <span className="flow__num">{String(i + 1).padStart(2, '0')}</span>
+                    <span className="flow__label">{t(id)}</span>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          </div>
+        </section>
+
+        {/* ── 8 尾声 ── */}
+        <section id="s8" className="section" aria-labelledby="s8-title">
+          <div className="section__inner">
+            <div className="coda">
+              <div className="section__head">
+                <p className="section__kicker">{t('s8.kicker')}</p>
+                <h2 id="s8-title" className="section__title">
+                  {t('s8.title')}
+                </h2>
+                <p className="section__lede">{t('s8.lede')}</p>
+                <p className="section__lede2">{t('s8.lede2')}</p>
+              </div>
+
+              {/* 第 8 屏的交互占位：本页两个可验的开关，直接给出当前状态，
+                  Phase 2 不需要再往这里挂 canvas */}
+              <dl className="coda__switches">
+                <div className="coda__switch">
+                  <dt>{t('common.themeNote')}</dt>
+                  <dd data-live="theme">{theme}</dd>
+                </div>
+                <div className="coda__switch">
+                  <dt>{t('common.langNote')}</dt>
+                  <dd data-live="lang">{lang}</dd>
+                </div>
+              </dl>
+
+              <div className="coda__foot">
+                <a className="coda__back" href="#s1">
+                  <svg
+                    viewBox="0 0 24 24"
+                    width="13"
+                    height="13"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.8"
+                    aria-hidden="true"
+                  >
+                    <path d="M12 19V5M6 11l6-6 6 6" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                  {t('s8.back')}
+                </a>
+                <span className="coda__meta">AGENTTRACE · 2026</span>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <BackToTop />
+    </>
+  );
+}

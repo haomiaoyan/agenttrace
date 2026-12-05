@@ -1,0 +1,84 @@
+/* ────────────────────────────────────────────────────────────────
+   AgentTrace 设计变量
+   两套主题都只换值，不换变量名——组件层不写死任何颜色。
+
+   对比度（WCAG 2.1，68 对组合全部实测，量法与数值见 task-1-report.md）：
+   深色  正文 #f2f4f7 / #08090c = 18.07:1；次级 #a2abb8 = 8.58:1；
+         三级 #868f9d = 6.10:1；强调 #4fd1a5 = 10.43:1
+   浅色  正文 #0d1117 / #fbfbf9 = 18.27:1；次级 #4b5563 = 7.29:1；
+         三级 #5a6575 = 5.70:1；强调 #0a6b4d = 6.29:1
+   三级文字在最差的合成底色（accent-soft 叠在 elev 上）也是 4.5 以上：
+   深色 5.10、浅色 4.94。开关边框 --switch-edge 对 bg 为 3.52 / 3.53（UI 元素 3:1）。
+   ──────────────────────────────────────────────────────────────── */
+
+:root {
+  --font-sans:
+    'Inter Tight', 'Segoe UI Variable Display', 'Segoe UI', system-ui, -apple-system, 'PingFang SC',
+    'Microsoft YaHei', 'Noto Sans SC', sans-serif;
+  --font-mono: 'Cascadia Mono', ui-monospace, 'SF Mono', Menlo, 'DejaVu Sans Mono', monospace;
+
+  /* 默认深色（D11）。html 上没有 data-theme 时也按深色渲染，
+     避免首帧闪白——ThemeProvider 的 effect 在首次绘制后才写属性。 */
+  --bg-rgb: 8, 9, 12;
+  --bg: rgb(var(--bg-rgb));
+  --bg-elev: #0e1116;
+  --bg-sunken: #05060a;
+
+  --text: #f2f4f7;
+  --text-2: #a2abb8;
+  --text-3: #868f9d;
+
+  --line: rgba(242, 244, 247, 0.1);
+  --line-strong: rgba(242, 244, 247, 0.2);
+
+  --accent: #4fd1a5;
+  --accent-soft: rgba(79, 209, 165, 0.12);
+  --cool: #79b8ff;
+  --warn: #e8b45a;
+
+  --switch-track: #1a212b;
+  --switch-orb: #eef1f5;
+  --switch-orb-ink: #0b0e13;
+  --switch-edge: rgba(242, 244, 247, 0.4);
+
+  /* 字号尺度：标题只有一级，屏内不再各自写 clamp，
+     否则滚动时标题大小会跳。
+     上限 104px 是量出来的：两栏版式下左栏 708px，「从需求到交付」六个汉字
+     在 104px 时约 624px，能整行放下；再大就会在词中间断行。 */
+  --fs-display: clamp(46px, 7.2vw, 104px);
+  --fs-h2: clamp(30px, 4.2vw, 58px);
+  --lh-h2: 1.06;
+  --ls-h2: -0.032em;
+  --fs-lede: clamp(15.5px, 1.25vw, 18px);
+
+  --maxw: 1240px;
+  --pad: clamp(20px, 5vw, 64px);
+  --nav-h: 72px;
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+[data-theme='light'] {
+  --bg-rgb: 251, 251, 249;
+  --bg: rgb(var(--bg-rgb));
+  --bg-elev: #ffffff;
+  --bg-sunken: #f0f0ea;
+
+  --text: #0d1117;
+  --text-2: #4b5563;
+  --text-3: #5a6575;
+
+  --line: rgba(13, 17, 23, 0.12);
+  --line-strong: rgba(13, 17, 23, 0.24);
+
+  /* 深色主题的 #4fd1a5 在这个浅底上只有 1.5:1，必须降到能压住正文的深度。
+     #0a6b4d = 6.29:1，同一个绿的意思，亮度降两档。 */
+  --accent: #0a6b4d;
+  --accent-soft: rgba(10, 107, 77, 0.1);
+  --cool: #14508f;
+  --warn: #8a5a00;
+
+  --switch-track: #e4e4dd;
+  --switch-orb: #0d1117;
+  --switch-orb-ink: #fbfbf9;
+  --switch-edge: rgba(13, 17, 23, 0.5);
+}

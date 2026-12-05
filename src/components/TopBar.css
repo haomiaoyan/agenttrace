@@ -1,0 +1,139 @@
+.topbar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 20px var(--pad);
+  /* 实底 + 毛玻璃：渐变遮罩只有前几十像素不透明，正文会从导航下面穿过去。 */
+  background: rgba(var(--bg-rgb), 0.8);
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
+  backdrop-filter: blur(16px) saturate(140%);
+  border-bottom: 1px solid transparent;
+  transition: border-color 220ms var(--ease);
+}
+
+.topbar[data-scrolled] {
+  border-bottom-color: var(--line);
+}
+
+/* 不支持 backdrop-filter 时退回接近不透明的纯色，否则半透明会直接透底 */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .topbar {
+    background: rgba(var(--bg-rgb), 0.97);
+  }
+}
+
+.topbar__brand {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  min-width: 0;
+  flex: none;
+}
+
+.topbar__mark {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  color: var(--text);
+  white-space: nowrap;
+}
+
+.topbar__sub {
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  color: var(--text-3);
+  white-space: nowrap;
+}
+
+.topbar__nav {
+  margin-left: auto;
+  margin-right: auto;
+  min-width: 0;
+}
+
+.topbar__list {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.topbar__link {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  letter-spacing: 0.02em;
+  color: var(--text-2);
+  white-space: nowrap;
+  transition:
+    color 200ms var(--ease),
+    background-color 200ms var(--ease);
+}
+
+.topbar__num {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  color: var(--text-3);
+  transition: color 200ms var(--ease);
+}
+
+.topbar__link:hover {
+  color: var(--text);
+  background: var(--accent-soft);
+}
+
+.topbar__link[data-active] {
+  color: var(--text);
+  background: var(--accent-soft);
+}
+
+.topbar__link[data-active] .topbar__num {
+  color: var(--accent);
+}
+
+.topbar__link:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.topbar__actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+}
+
+/* 窄屏：整条章节导航收起，改由 ScrollProgress 与正文 kicker 指示位置 */
+@media (max-width: 1180px) {
+  .topbar__nav {
+    display: none;
+  }
+
+  .topbar__actions {
+    margin-left: auto;
+  }
+}
+
+@media (max-width: 640px) {
+  .topbar {
+    padding: 14px var(--pad);
+  }
+
+  .topbar__sub {
+    display: none;
+  }
+
+  .topbar__brand {
+    gap: 0;
+  }
+}
