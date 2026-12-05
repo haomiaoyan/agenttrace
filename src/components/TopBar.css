@@ -113,7 +113,10 @@
   flex: none;
 }
 
-/* 窄屏：整条章节导航收起，改由 ScrollProgress 与正文 kicker 指示位置 */
+/* 窄屏：整条章节导航收起，改由 ScrollProgress 与正文 kicker 指示位置。
+   阈值按语言分开量：中文八项约 460px，1180px 时还有 10px 余量；
+   英文标签更长（Skill discovery / Workspace scan / Tool calls），
+   同样 1180px 下反而与右侧控件重叠 138px。EN 因此收得更早。 */
 @media (max-width: 1180px) {
   .topbar__nav {
     display: none;
@@ -121,6 +124,21 @@
 
   .topbar__actions {
     margin-left: auto;
+  }
+}
+
+:lang(en) .topbar__nav {
+  /* 结构护栏：导航不允许靠 flex 溢出压到右侧控件簇上。
+     真正决定要不要显示由下面的阈值负责，这条只是让「重叠」不可能发生。 */
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+/* EN 实测：1440px 时仍重叠 65px，1600px 才有 15px 余量，
+   1560px 起才放得下。中文阈值不变（1180px）。 */
+@media (max-width: 1560px) {
+  :lang(en) .topbar__nav {
+    display: none;
   }
 }
 

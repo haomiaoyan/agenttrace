@@ -2,9 +2,9 @@ import { useEffect, useState } from 'react';
 import { useI18n } from '../i18n';
 import './BackToTop.css';
 
-type Props = { className?: string };
+export type BackToTopProps = { className?: string };
 
-export default function BackToTop({ className }: Props) {
+export function BackToTop({ className }: BackToTopProps) {
   const { t } = useI18n();
   const [shown, setShown] = useState(false);
 
@@ -56,3 +56,5 @@ export default function BackToTop({ className }: Props) {
     </div>
   );
 }
+
+export default BackToTop;

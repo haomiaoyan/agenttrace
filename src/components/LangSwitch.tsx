@@ -1,14 +1,14 @@
 import { useI18n } from '../i18n';
 import './LangSwitch.css';
 
-type Props = { lang: 'zh' | 'en'; onChange: (l: 'zh' | 'en') => void };
+export type LangSwitchProps = { lang: 'zh' | 'en'; onChange: (l: 'zh' | 'en') => void };
 
 /**
  * 中英切换。nephron 用的是 React Bits 的 RubberSegment（带 motion 依赖）；
  * 本项目依赖清单只有 react/react-dom/gsap，所以这里用纯 CSS 复刻同一个
  * 「滑块跟着选中项跑」的动效：滑块是一个绝对定位元素，靠 transform 过渡。
  */
-export default function LangSwitch({ lang, onChange }: Props) {
+export function LangSwitch({ lang, onChange }: LangSwitchProps) {
   const { t } = useI18n();
   const options = [
     { value: 'zh' as const, label: t('nav.lang.zh') },
@@ -37,3 +37,5 @@ export default function LangSwitch({ lang, onChange }: Props) {
     </div>
   );
 }
+
+export default LangSwitch;

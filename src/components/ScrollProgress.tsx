@@ -1,13 +1,13 @@
 import { useEffect, useRef } from 'react';
 import './ScrollProgress.css';
 
-type Props = { className?: string };
+export type ScrollProgressProps = { className?: string };
 
 /**
  * 顶部 2px 进度条。值几乎每帧都在变，所以直写 transform、不走 React state，
  * 否则每帧都会重渲染整棵树。
  */
-export default function ScrollProgress({ className }: Props) {
+export function ScrollProgress({ className }: ScrollProgressProps) {
   const barRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -64,3 +64,5 @@ export default function ScrollProgress({ className }: Props) {
     </div>
   );
 }
+
+export default ScrollProgress;

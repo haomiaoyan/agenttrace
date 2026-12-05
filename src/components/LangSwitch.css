@@ -5,7 +5,8 @@
   padding: 2px;
   border-radius: 999px;
   background: var(--switch-track);
-  box-shadow: inset 0 0 0 1px var(--line);
+  /* 与 ThemeSwitch 同一条描边：轨道对背景 1.23:1，不足以划出控件边界 */
+  box-shadow: inset 0 0 0 1px var(--switch-edge);
 }
 
 .lang-switch__thumb {

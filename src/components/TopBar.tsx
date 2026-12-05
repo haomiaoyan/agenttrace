@@ -5,7 +5,7 @@ import { useTheme } from '../theme';
 import { useScrolled } from '../hooks/useScrolled';
 import './TopBar.css';
 
-type Props = {
+export type TopBarProps = {
   sections: { id: string; label: string }[];
   activeId: string;
 };
@@ -18,7 +18,7 @@ type Props = {
  * 主题与语言直接取 context，而不是再开一层 props：这两个状态本来就是全局的，
  * 顶栏只是它们的第二个消费者。ThemeSwitch / LangSwitch 本身仍是纯受控组件。
  */
-export default function TopBar({ sections, activeId }: Props) {
+export function TopBar({ sections, activeId }: TopBarProps) {
   const { t, lang, setLang } = useI18n();
   const { theme, toggle } = useTheme();
   const scrolled = useScrolled(12);
@@ -58,3 +58,5 @@ export default function TopBar({ sections, activeId }: Props) {
     </header>
   );
 }
+
+export default TopBar;

@@ -1,14 +1,14 @@
 import { useId, useState } from 'react';
 import './RawSnippetButton.css';
 
-type Props = { snippet: string; label: string };
+export type RawSnippetButtonProps = { snippet: string; label: string };
 
 /**
  * D15「查看原始记录」入口。
  * 只接收已脱敏的 `redactedSnippet`——不接收原始串，也不可能把它渲染出去。
  * `label` 由调用方给出，约定含「已脱敏」字样，让读者知道看到的是替换过的文本。
  */
-export default function RawSnippetButton({ snippet, label }: Props) {
+export function RawSnippetButton({ snippet, label }: RawSnippetButtonProps) {
   const [open, setOpen] = useState(false);
   const panelId = useId();
 
@@ -44,3 +44,5 @@ export default function RawSnippetButton({ snippet, label }: Props) {
     </div>
   );
 }
+
+export default RawSnippetButton;

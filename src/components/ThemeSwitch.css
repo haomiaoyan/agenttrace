@@ -14,7 +14,10 @@
   height: 28px;
   border-radius: 999px;
   background: var(--switch-track);
-  box-shadow: inset 0 0 0 1px var(--line);
+  /* 轨道自身对背景只有 1.22:1，划不出控件边界。
+     --switch-edge 定义的 40% 白（浅色为 50% 黑）叠在背景上实测
+     深色 3.52:1 / 浅色 3.53:1，满足非文本 UI 的 3:1 要求。 */
+  box-shadow: inset 0 0 0 1px var(--switch-edge);
   transition: background-color 380ms var(--ease);
 }
 
@@ -114,7 +117,10 @@
 }
 
 .theme-switch:hover .theme-switch__track {
-  box-shadow: inset 0 0 0 1px var(--line-strong);
+  /* hover 只提亮描边，仍用同一条变量族，不回落到对比不足的 --line-strong */
+  box-shadow:
+    inset 0 0 0 1px var(--switch-edge),
+    inset 0 0 0 2px var(--accent-soft);
 }
 
 .theme-switch:focus-visible {

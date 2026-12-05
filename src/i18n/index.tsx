@@ -13,6 +13,12 @@ export const dict: { zh: Record<string, string>; en: Record<string, string> } = 
     'nav.label': '章节导航',
     'nav.theme.dark': '切换到浅色主题',
     'nav.theme.light': '切换到深色主题',
+    /* 开关的无障碍名必须是「设置项」而不是「动作」：
+       role="switch" + aria-checked 已经把开/关念出来了，
+       若名字再写「切换到浅色主题」，读屏会念成
+       「切换到浅色主题，开关，开」——自相矛盾。
+       动作提示留给按钮的 title 属性。 */
+    'nav.theme.setting': '深色主题',
     'nav.lang.label': '界面语言',
     'nav.lang.zh': '中文',
     'nav.lang.en': 'EN',
@@ -90,12 +96,9 @@ export const dict: { zh: Record<string, string>; en: Record<string, string> } = 
       '同一套流程换个题材照样跑得通。可迁移的不是这八屏的排版，是上面那些决策、日志与闸门。',
     's8.lede2': '页面本身也接受检验：深浅双主题、中英双语、键盘可达、降动效下静止。',
     's8.back': '回到开场',
-
-    'common.canvasPending': '动效层在下一阶段挂载',
     'common.themeNote': '深浅主题切换',
     'common.langNote': '中英切换',
     'common.contents': '本页八屏',
-    'hero.scroll': '向下滚动',
 
     /* D1–D15：第 4 屏的决策表原文，来自访谈记录，不是补充说明 */
     'd1': '独立新作品，不是作品集聚合站',
@@ -148,6 +151,7 @@ $ sha256sum src/assets/fonts/inter-tight-latin.woff2
     'nav.label': 'Section navigation',
     'nav.theme.dark': 'Switch to light theme',
     'nav.theme.light': 'Switch to dark theme',
+    'nav.theme.setting': 'Dark theme',
     'nav.lang.label': 'Interface language',
     'nav.lang.zh': '中文',
     'nav.lang.en': 'EN',
@@ -230,12 +234,9 @@ $ sha256sum src/assets/fonts/inter-tight-latin.woff2
     's8.lede2':
       'The page itself takes the same test: two themes, two languages, keyboard reachable, motionless under reduced motion.',
     's8.back': 'Back to the opening',
-
-    'common.canvasPending': 'Motion layer mounts in the next phase',
     'common.themeNote': 'Light and dark themes',
     'common.langNote': 'Chinese and English',
     'common.contents': 'Eight screens',
-    'hero.scroll': 'Scroll',
 
     'd1': 'A standalone piece, not a portfolio aggregator',
     'd2': 'Technical depth first, visual treatment in support',

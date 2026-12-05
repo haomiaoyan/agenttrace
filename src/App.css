@@ -189,10 +189,20 @@ main {
   text-wrap: balance;
 }
 
-/* 语义分两行，各自不换行——交给浏览器自动断行会断在「从」后面，
-   把「从需求到交付」拆成「从」+「需求到交付」。 */
+/* 中文两行各自不换行：交给浏览器自动断行会断在「从」后面，
+   把「从需求到交付」拆成「从」+「需求到交付」。
+   英文反过来——"from request to delivery" 必须允许在词间换行，
+   否则 68px 下仍会溢出左栏、压到右侧目录上。
+   加上 overflow-wrap 作为兜底：即使某个字符串比整栏还宽，也断在词内而不越界。 */
 .hero__title-line {
   display: block;
+  overflow-wrap: anywhere;
+}
+
+/* 用 :lang() 而不是 [lang='zh']：i18n 把 documentElement.lang 写成
+   'zh-CN'（带地区），属性选择器等值匹配 'zh' 永远不命中，
+   这条规则曾经因此是死代码。:lang(zh) 按语言子树匹配，zh-CN 也命中。 */
+:lang(zh) .hero__title-line {
   white-space: nowrap;
 }
 
@@ -240,24 +250,6 @@ main {
   font-size: 11.5px;
   letter-spacing: 0.06em;
   color: var(--text-3);
-}
-
-.hero__scroll {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  margin-top: clamp(20px, 4vh, 40px);
-  font-family: var(--font-mono);
-  font-size: 10.5px;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: var(--text-3);
-}
-
-.hero__scroll-line {
-  width: 40px;
-  height: 1px;
-  background: var(--line-strong);
 }
 
 /* 开场右栏：八屏目录。放在 value-ends 处，和标题底部对齐 */

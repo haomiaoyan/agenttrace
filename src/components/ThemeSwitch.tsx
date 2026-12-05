@@ -1,7 +1,7 @@
 import { useI18n } from '../i18n';
 import './ThemeSwitch.css';
 
-type Props = { theme: 'dark' | 'light'; onToggle: () => void };
+export type ThemeSwitchProps = { theme: 'dark' | 'light'; onToggle: () => void };
 
 /**
  * 深浅主题开关。视觉参照 uiverse.io 的太阳/月亮滑块
@@ -11,7 +11,7 @@ type Props = { theme: 'dark' | 'light'; onToggle: () => void };
  * 位移和月相都用 transform/opacity 过渡，不用 animation——
  * animation 会覆盖过渡，取消勾选时会直接跳回初始位。
  */
-export default function ThemeSwitch({ theme, onToggle }: Props) {
+export function ThemeSwitch({ theme, onToggle }: ThemeSwitchProps) {
   const { t } = useI18n();
   const isDark = theme === 'dark';
 
@@ -21,7 +21,10 @@ export default function ThemeSwitch({ theme, onToggle }: Props) {
       className="theme-switch"
       role="switch"
       aria-checked={isDark}
-      aria-label={t(isDark ? 'nav.theme.dark' : 'nav.theme.light')}
+      /* 名字是设置项（「深色主题」），状态由 aria-checked 表达；
+         动作说明放 title，不塞进名字以免读屏念出矛盾句。 */
+      aria-label={t('nav.theme.setting')}
+      title={t(isDark ? 'nav.theme.dark' : 'nav.theme.light')}
       onClick={onToggle}
       data-state={theme}
     >
@@ -49,3 +52,5 @@ export default function ThemeSwitch({ theme, onToggle }: Props) {
     </button>
   );
 }
+
+export default ThemeSwitch;

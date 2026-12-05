@@ -48,7 +48,8 @@ export default function App() {
 
       <main id="main">
         {/* ── 1 开场 ── */}
-        <section id="s1" className="section hero" aria-labelledby="s1-title">
+        {/* tabIndex=-1：skip-link 只滚动不够，焦点必须真的移进来 */}
+        <section id="s1" className="section hero" aria-labelledby="s1-title" tabIndex={-1}>
           <div className="section__inner">
             <div className="section__head">
               <p className="section__kicker">{t('s1.kicker')}</p>
@@ -110,7 +111,7 @@ export default function App() {
             </div>
             <div className="section__stage">
               <figure className="stage stage--tall" data-figure="trace-graph">
-                <canvas id="canvas-s2" className="stage__canvas" aria-label={t('s2.canvas')} />
+                <canvas id="canvas-s2" className="stage__canvas" role="img" aria-label={t('s2.canvas')} />
                 <figcaption className="stage__caption">{t('s2.canvas')}</figcaption>
               </figure>
             </div>
@@ -130,7 +131,7 @@ export default function App() {
             </div>
             <div className="section__stage">
               <figure className="stage stage--wide" data-figure="repo-graph">
-                <canvas id="canvas-s3" className="stage__canvas" aria-label={t('s3.canvas')} />
+                <canvas id="canvas-s3" className="stage__canvas" role="img" aria-label={t('s3.canvas')} />
                 <figcaption className="stage__caption">{t('s3.canvas')}</figcaption>
               </figure>
             </div>
@@ -188,7 +189,7 @@ export default function App() {
                 <RawSnippetButton snippet={t('s5.snippet')} label={t('s5.snippetLabel')} />
               </div>
               <figure className="stage stage--wide" data-figure="trace-graph" style={{ marginTop: 16 }}>
-                <canvas id="canvas-s5" className="stage__canvas" aria-label={t('s5.canvas')} />
+                <canvas id="canvas-s5" className="stage__canvas" role="img" aria-label={t('s5.canvas')} />
                 <figcaption className="stage__caption">{t('s5.canvas')}</figcaption>
               </figure>
             </div>
@@ -217,7 +218,7 @@ export default function App() {
                 ))}
               </ul>
               <figure className="stage stage--wide" data-figure="trace-graph" style={{ marginTop: 16 }}>
-                <canvas id="canvas-s6" className="stage__canvas" aria-label={t('s6.canvas')} />
+                <canvas id="canvas-s6" className="stage__canvas" role="img" aria-label={t('s6.canvas')} />
                 <figcaption className="stage__caption">{t('s6.canvas')}</figcaption>
               </figure>
             </div>
@@ -237,7 +238,7 @@ export default function App() {
             </div>
             <div className="section__stage">
               <figure className="stage stage--wide" data-figure="stage-flow">
-                <canvas id="canvas-s7" className="stage__canvas" aria-label={t('s7.canvas')} />
+                <canvas id="canvas-s7" className="stage__canvas" role="img" aria-label={t('s7.canvas')} />
                 <figcaption className="stage__caption">{t('s7.canvas')}</figcaption>
               </figure>
               {/* 八阶段的文字版：canvas 未挂载时流程仍可读，
