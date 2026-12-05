@@ -1,10 +1,18 @@
+import { useEffect, useRef } from 'react';
 import TopBar from './components/TopBar';
 import ScrollProgress from './components/ScrollProgress';
 import BackToTop from './components/BackToTop';
 import RawSnippetButton from './components/RawSnippetButton';
-import { useI18n } from './i18n';
+import { dict, useI18n } from './i18n';
 import { useTheme } from './theme';
 import { useActiveSection } from './hooks/useActiveSection';
+import { CanvasMount } from './canvas/CanvasMount';
+import { startTraceGraph } from './canvas/TraceGraph';
+import { startRepoGraph } from './canvas/RepoGraph';
+import { startStageFlow } from './canvas/StageFlow';
+import { setupScrollAnimations } from './lib/gsapSetup';
+import { traceEventsFor } from './data/trace.placeholder';
+import { repos } from './data/repos.generated';
 import './App.css';
 
 /**
@@ -31,10 +39,33 @@ export default function App() {
   const { theme } = useTheme();
   const activeId = useActiveSection(SECTION_IDS);
 
+  const mainRef = useRef<HTMLElement | null>(null);
+
   const sections = SECTION_IDS.map((id) => ({
     id,
     label: t(`nav.${id}`),
   }));
+
+  // 八阶段标签：canvas 里要按当前语言画文字，所以从同一份字典取，
+  // 不在 canvas 模块里再抄一遍翻译
+  const stageNodes = STAGE_IDS.map((id) => ({
+    id,
+    label: { zh: dict.zh[id] ?? id, en: dict.en[id] ?? id },
+  }));
+
+  // 三个 canvas 各拿自己那屏的事件。这里在渲染期算一次就够：
+  // 数据是模块级常量，语言切换不影响它（标签由 canvas 按 lang 自己取）。
+  const s2Events = traceEventsFor(2);
+  const s5Events = traceEventsFor(5);
+  const s6Events = traceEventsFor(6);
+
+  // 动效只有一处注册点。依赖 lang：切换语言后 DOM 高度会变，
+  // ScrollTrigger 的起止位置必须重算，重建 context 比 refresh 更干净。
+  useEffect(() => {
+    const root = mainRef.current;
+    if (!root) return;
+    return setupScrollAnimations(root);
+  }, [lang]);
 
   return (
     <>
@@ -46,31 +77,45 @@ export default function App() {
       <ScrollProgress />
       <TopBar sections={sections} activeId={activeId} />
 
-      <main id="main">
+      <main id="main" ref={mainRef}>
         {/* ── 1 开场 ── */}
         {/* tabIndex=-1：skip-link 只滚动不够，焦点必须真的移进来 */}
         <section id="s1" className="section hero" aria-labelledby="s1-title" tabIndex={-1}>
           <div className="section__inner">
             <div className="section__head">
-              <p className="section__kicker">{t('s1.kicker')}</p>
-              <h1 id="s1-title" className="hero__title">
+              <p className="section__kicker" data-anim="hero">
+                {t('s1.kicker')}
+              </p>
+              <h1 id="s1-title" className="hero__title" data-anim="hero">
                 <span className="hero__title-line">{t('s1.title1')}</span>
                 <span className="hero__title-line">{t('s1.title2')}</span>
               </h1>
-              <p className="hero__lede">{t('s1.lede')}</p>
-              <p className="hero__lede2">{t('s1.lede2')}</p>
+              <p className="hero__lede" data-anim="hero">
+                {t('s1.lede')}
+              </p>
+              <p className="hero__lede2" data-anim="hero">
+                {t('s1.lede2')}
+              </p>
 
-              <div className="facts">
+              {/* 前三个是计数：GSAP 从 00 数到静态文本里的数
+                  （08 / 15 / 16，见 i18n 的 s1.factNv）。第四个不是数字，不参与。 */}
+              <div className="facts" data-anim="hero">
                 <div className="facts__item">
-                  <span className="facts__v">{t('s1.fact1v')}</span>
+                  <span className="facts__v" data-count>
+                    {t('s1.fact1v')}
+                  </span>
                   <span className="facts__k">{t('s1.fact1')}</span>
                 </div>
                 <div className="facts__item">
-                  <span className="facts__v">{t('s1.fact2v')}</span>
+                  <span className="facts__v" data-count>
+                    {t('s1.fact2v')}
+                  </span>
                   <span className="facts__k">{t('s1.fact2')}</span>
                 </div>
                 <div className="facts__item">
-                  <span className="facts__v">{t('s1.fact3v')}</span>
+                  <span className="facts__v" data-count>
+                    {t('s1.fact3v')}
+                  </span>
                   <span className="facts__k">{t('s1.fact3')}</span>
                 </div>
                 <div className="facts__item">
@@ -81,7 +126,7 @@ export default function App() {
             </div>
 
             {/* 右栏：本页八屏的目录。开场不给空白，直接摊开全篇要讲什么 */}
-            <nav className="hero__index" aria-label={t('common.contents')}>
+            <nav className="hero__index" aria-label={t('common.contents')} data-anim="hero">
               <p className="index__head">{t('common.contents')}</p>
               <ol className="index">
                 {sections.map((s, i) => (
@@ -110,8 +155,12 @@ export default function App() {
               <p className="section__lede2">{t('s2.lede2')}</p>
             </div>
             <div className="section__stage">
-              <figure className="stage stage--tall" data-figure="trace-graph">
-                <canvas id="canvas-s2" className="stage__canvas" role="img" aria-label={t('s2.canvas')} />
+              <figure className="stage stage--tall" data-figure="trace-graph" data-reveal>
+                <CanvasMount
+                  id="canvas-s2"
+                  ariaLabel={t('s2.canvas')}
+                  start={(canvas, o) => startTraceGraph(canvas, s2Events, o)}
+                />
                 <figcaption className="stage__caption">{t('s2.canvas')}</figcaption>
               </figure>
             </div>
@@ -130,8 +179,12 @@ export default function App() {
               <p className="section__lede2">{t('s3.lede2')}</p>
             </div>
             <div className="section__stage">
-              <figure className="stage stage--wide" data-figure="repo-graph">
-                <canvas id="canvas-s3" className="stage__canvas" role="img" aria-label={t('s3.canvas')} />
+              <figure className="stage stage--wide" data-figure="repo-graph" data-reveal>
+                <CanvasMount
+                  id="canvas-s3"
+                  ariaLabel={t('s3.canvas')}
+                  start={(canvas, o) => startRepoGraph(canvas, repos, o)}
+                />
                 <figcaption className="stage__caption">{t('s3.canvas')}</figcaption>
               </figure>
             </div>
@@ -150,7 +203,7 @@ export default function App() {
               <p className="section__lede2">{t('s4.lede2')}</p>
             </div>
             <div className="section__stage">
-              <dl className="decisions">
+              <dl className="decisions" data-reveal>
                 {DECISION_IDS.map((id) => (
                   <div key={id} className="decision">
                     <dt className="decision__id">{id.toUpperCase()}</dt>
@@ -188,8 +241,17 @@ export default function App() {
                 {/* D15：入口展开的是已脱敏片段，标签明写「已脱敏」 */}
                 <RawSnippetButton snippet={t('s5.snippet')} label={t('s5.snippetLabel')} />
               </div>
-              <figure className="stage stage--wide" data-figure="trace-graph" style={{ marginTop: 16 }}>
-                <canvas id="canvas-s5" className="stage__canvas" role="img" aria-label={t('s5.canvas')} />
+              <figure
+                className="stage stage--wide"
+                data-figure="trace-graph"
+                data-reveal
+                style={{ marginTop: 16 }}
+              >
+                <CanvasMount
+                  id="canvas-s5"
+                  ariaLabel={t('s5.canvas')}
+                  start={(canvas, o) => startTraceGraph(canvas, s5Events, o)}
+                />
                 <figcaption className="stage__caption">{t('s5.canvas')}</figcaption>
               </figure>
             </div>
@@ -208,7 +270,7 @@ export default function App() {
               <p className="section__lede2">{t('s6.lede2')}</p>
             </div>
             <div className="section__stage">
-              <ul className="gate">
+              <ul className="gate" data-reveal>
                 {GATE_IDS.map((id, i) => (
                   <li key={id} className="gate__row">
                     <span className="gate__id">G{String(i + 1).padStart(2, '0')}</span>
@@ -217,8 +279,17 @@ export default function App() {
                   </li>
                 ))}
               </ul>
-              <figure className="stage stage--wide" data-figure="trace-graph" style={{ marginTop: 16 }}>
-                <canvas id="canvas-s6" className="stage__canvas" role="img" aria-label={t('s6.canvas')} />
+              <figure
+                className="stage stage--wide"
+                data-figure="trace-graph"
+                data-reveal
+                style={{ marginTop: 16 }}
+              >
+                <CanvasMount
+                  id="canvas-s6"
+                  ariaLabel={t('s6.canvas')}
+                  start={(canvas, o) => startTraceGraph(canvas, s6Events, o)}
+                />
                 <figcaption className="stage__caption">{t('s6.canvas')}</figcaption>
               </figure>
             </div>
@@ -237,13 +308,17 @@ export default function App() {
               <p className="section__lede2">{t('s7.lede2')}</p>
             </div>
             <div className="section__stage">
-              <figure className="stage stage--wide" data-figure="stage-flow">
-                <canvas id="canvas-s7" className="stage__canvas" role="img" aria-label={t('s7.canvas')} />
+              <figure className="stage stage--wide" data-figure="stage-flow" data-reveal>
+                <CanvasMount
+                  id="canvas-s7"
+                  ariaLabel={t('s7.canvas')}
+                  start={(canvas, o) => startStageFlow(canvas, stageNodes, o)}
+                />
                 <figcaption className="stage__caption">{t('s7.canvas')}</figcaption>
               </figure>
               {/* 八阶段的文字版：canvas 未挂载时流程仍可读，
                   挂载后这里同时是 canvas 的无障碍等价文本 */}
-              <ol className="flow">
+              <ol className="flow" data-reveal>
                 {STAGE_IDS.map((id, i) => (
                   <li key={id} className="flow__step">
                     <span className="flow__num">{String(i + 1).padStart(2, '0')}</span>
@@ -270,7 +345,7 @@ export default function App() {
 
               {/* 第 8 屏的交互占位：本页两个可验的开关，直接给出当前状态，
                   Phase 2 不需要再往这里挂 canvas */}
-              <dl className="coda__switches">
+              <dl className="coda__switches" data-reveal>
                 <div className="coda__switch">
                   <dt>{t('common.themeNote')}</dt>
                   <dd data-live="theme">{theme}</dd>

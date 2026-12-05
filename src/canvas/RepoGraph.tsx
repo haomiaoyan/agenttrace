@@ -1,0 +1,287 @@
+import { subscribeFrame } from '../lib/frameLoop';
+import {
+  MONO,
+  clipText,
+  easeOutCubic,
+  fitCanvas,
+  observeResize,
+  palette,
+  rgba,
+  roundRect,
+} from './kit';
+import type { Fitted, Palette } from './kit';
+
+export interface RepoNode {
+  id: string;
+  lastCommit: string;
+  commitCount: number;
+}
+
+/**
+ * s3 仓库图谱：16 个仓库按 commit 数排成横向条形，条长 = commit 相对量。
+ * 条本身是「活跃度」，右端小方块是「最后一次提交」的位置标记。
+ *
+ * 交互：指针移到某一行时高亮该行并浮出 commit 数与日期。
+ * 这里不用 canvas 的 click——可访问性由 DOM 里的等价文本承担（见 App s3），
+ * canvas 只做视觉增强，不给它接管焦点。
+ */
+
+const PAD = 22;
+const ROW_GAP_MIN = 12;
+const REVEAL_MS = 900;
+const LABEL_W_RATIO = 0.34;
+const HIT_RADIUS = 14;
+/**
+ * figcaption 绝对定位在左下角（CSS: bottom 10px，10.5px 字号 ≈ 16px 行高）。
+ * 实测它在 canvas 内占 [331.4, 347.6]（canvas 高 358），所以绘图区底部必须让出这一段，
+ * 否则最后一行仓库名会压在图注上（实测压了 4px）。
+ */
+const CAPTION_RESERVE = 38;
+
+export function startRepoGraph(
+  canvas: HTMLCanvasElement,
+  repos: RepoNode[],
+  opts?: { reduced?: boolean },
+): () => void {
+  const reduced = opts?.reduced === true;
+
+  let fit = fitCanvas(canvas);
+  if (!fit) return () => {};
+  let pal: Palette = palette(canvas);
+
+  const maxCount = Math.max(1, ...repos.map((r) => r.commitCount));
+  /**
+   * 每行的几何，resize 时重算。
+   * stacked = true 时仓库名在条的上方独占一行——窄屏下标签带只有 100px 出头，
+   * 最长的 'software-schoolwork-lifemap' 要 158px，并排必然压到条上（实测 375/1024 两档）。
+   */
+  let rows: {
+    nameY: number;
+    y: number;
+    h: number;
+    barX: number;
+    barW: number;
+    end: number;
+    stacked: boolean;
+  }[] = [];
+
+  let progress = reduced ? 1 : 0;
+  let hover = -1;
+  let lastNow = 0;
+  let unsubscribe: (() => void) | null = null;
+
+  const layout = (f: Fitted) => {
+    const n = repos.length;
+    // 顶部留 18px 给 0..max 刻度，底部留够 figcaption 的高度（caption 绝对定位在
+    // 左下角，canvas 内容压上去会互相盖住）
+    const top = PAD + 18;
+    const bottom = f.h - CAPTION_RESERVE;
+    const avail = Math.max(1, bottom - top);
+    const rowH = Math.min(26, Math.max(9, avail / Math.max(1, n) - 4));
+    const gap = Math.max(2, Math.min(ROW_GAP_MIN, (avail - rowH * n) / Math.max(1, n - 1)));
+
+    // 先量最长的仓库名：放不进左侧标签带就改用「名在上、条在下」的堆叠行
+    const mctx = canvas.getContext('2d');
+    let widest = 0;
+    if (mctx) {
+      mctx.font = `10px ${MONO}`;
+      widest = repos.reduce((m, r) => Math.max(m, mctx.measureText(r.id).width), 0);
+    }
+    const inlineBand = Math.max(52, f.w * LABEL_W_RATIO);
+    const stacked = widest > inlineBand - 12;
+
+    const labelW = stacked ? PAD : PAD + inlineBand;
+    const barX = stacked ? PAD : PAD + inlineBand;
+    const barW = Math.max(20, f.w - barX - PAD - 42);
+
+    // 堆叠时每行要额外撑出一行文字的高度；行数固定 16，行高按可用高度重算
+    const rowStep = stacked ? Math.max(14, avail / Math.max(1, n)) : rowH + gap;
+    const barH = stacked ? Math.min(7, Math.max(4, rowStep * 0.3)) : rowH;
+
+    rows = repos.map((_, i) => {
+      const nameY = top + i * rowStep;
+      return {
+        nameY,
+        y: stacked ? nameY + 11 : nameY,
+        h: barH,
+        barX,
+        barW,
+        end: barX + barW,
+        stacked,
+      };
+    });
+    if (stacked) void labelW;
+  };
+
+  const measure = (): boolean => {
+    const next = fitCanvas(canvas);
+    if (!next) return false;
+    fit = next;
+    pal = palette(canvas);
+    layout(fit);
+    return true;
+  };
+
+  const draw = () => {
+    if (!fit) return;
+    const { ctx, w, h } = fit;
+    ctx.clearRect(0, 0, w, h);
+
+    const n = repos.length;
+    if (n === 0 || rows.length === 0) return;
+
+    const lit = easeOutCubic(progress);
+
+    // 表头：commit 数的刻度线（0 与 max），给条长一个参照
+    const geo = rows[0];
+    ctx.strokeStyle = rgba(pal.line, 0.45);
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(geo.barX, PAD + 2);
+    ctx.lineTo(geo.barX, h - CAPTION_RESERVE + 6);
+    ctx.moveTo(geo.end, PAD + 2);
+    ctx.lineTo(geo.end, h - CAPTION_RESERVE + 6);
+    ctx.stroke();
+
+    ctx.font = `8.5px ${MONO}`;
+    ctx.fillStyle = rgba(pal.text3, 0.7);
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'bottom';
+    ctx.fillText('0', geo.barX, PAD);
+    ctx.textAlign = 'right';
+    ctx.fillText(String(maxCount), geo.end, PAD);
+
+    for (let i = 0; i < n; i++) {
+      const r = rows[i];
+      const repo = repos[i];
+      const isHover = i === hover;
+      const lag = i / Math.max(1, n);
+      // 每行按序号错开一点，整体像被扫过一遍而不是一起亮
+      const rowLit = Math.max(0, Math.min(1, (lit - lag * 0.35) / 0.65));
+
+      const frac = repo.commitCount / maxCount;
+      const fullW = Math.max(3, r.barW * frac);
+      const wNow = fullW * rowLit;
+
+      // 行底槽
+      ctx.fillStyle = rgba(pal.line, isHover ? 0.24 : 0.13);
+      roundRect(ctx, r.barX, r.y, r.barW, r.h, 3);
+      ctx.fill();
+
+      // 已填充部分：短条用 accent，长条渐变到 cool，读得出量级差不只用长度
+      if (wNow > 0.5) {
+        const g = ctx.createLinearGradient(r.barX, 0, r.barX + Math.max(1, wNow), 0);
+        g.addColorStop(0, rgba(pal.accent, isHover ? 0.95 : 0.8));
+        g.addColorStop(1, rgba(pal.cool, isHover ? 0.85 : 0.6));
+        ctx.fillStyle = g;
+        roundRect(ctx, r.barX, r.y, wNow, r.h, 3);
+        ctx.fill();
+      }
+
+      // 右端标记：commit 数的数值位
+      if (rowLit > 0.6) {
+        ctx.font = `9px ${MONO}`;
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = rgba(isHover ? pal.text : pal.text2, 0.55 + 0.45 * rowLit);
+        ctx.fillText(String(repo.commitCount), r.end + 8, r.y + r.h / 2);
+      }
+
+      // 仓库名：堆叠模式下走上一行，并排模式下与条同高
+      ctx.font = `${isHover ? 10.5 : 10}px ${MONO}`;
+      ctx.textAlign = 'left';
+      ctx.textBaseline = r.stacked ? 'top' : 'middle';
+      ctx.fillStyle = rgba(isHover ? pal.text : pal.text2, 0.6 + 0.4 * rowLit);
+      const nameMax = r.stacked ? w - PAD * 2 - 34 : r.barX - PAD - 10;
+      ctx.fillText(clipText(ctx, repo.id, nameMax), PAD, r.stacked ? r.nameY : r.y + r.h / 2);
+
+      // 日期：只在悬停时浮出右侧，避免 16 行叠满小字
+      if (isHover) {
+        ctx.font = `9px ${MONO}`;
+        ctx.textAlign = 'right';
+        ctx.textBaseline = r.stacked ? 'top' : 'middle';
+        ctx.fillStyle = rgba(pal.accent, 0.9);
+        ctx.fillText(repo.lastCommit, w - PAD, r.stacked ? r.nameY : r.y + r.h / 2);
+      }
+    }
+
+    // 悬停时补一条高亮底线，让「点在哪一行」没有歧义
+    if (hover >= 0 && rows[hover]) {
+      const r = rows[hover];
+      ctx.strokeStyle = rgba(pal.accent, 0.5);
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(PAD, r.stacked ? r.nameY + 6 : r.y + r.h / 2);
+      ctx.lineTo(w - PAD, r.stacked ? r.nameY + 6 : r.y + r.h / 2);
+      ctx.stroke();
+    }
+
+  };
+
+  // 行是通栏的，只有 y 决定命中；x 不参与，指针在画布任何横向位置都算
+  const hit = (cy: number): number => {
+    let best = -1;
+    let bestD = Infinity;
+    for (let i = 0; i < rows.length; i++) {
+      const r = rows[i];
+      const d = Math.abs(cy - (r.stacked ? r.nameY + 6 : r.y + r.h / 2));
+      if (d < bestD) {
+        bestD = d;
+        best = i;
+      }
+    }
+    return bestD <= HIT_RADIUS + Math.max(rows[0].h, rows[1] ? rows[1].nameY - rows[0].nameY : 0) / 2
+      ? best
+      : -1;
+  };
+
+  const onFrame = (now: number) => {
+    const dt = lastNow ? Math.min(64, now - lastNow) : 16;
+    lastNow = now;
+
+    progress = Math.min(1, progress + dt / REVEAL_MS);
+    draw();
+    if (progress >= 1) {
+      unsubscribe?.();
+      unsubscribe = null;
+    }
+  };
+
+  const onPointerMove = (e: PointerEvent) => {
+    const rect = canvas.getBoundingClientRect();
+    const next = hit(e.clientY - rect.top);
+    if (next === hover) return;
+    hover = next;
+    draw();
+  };
+
+  const onPointerLeave = () => {
+    if (hover === -1) return;
+    hover = -1;
+    draw();
+  };
+
+  const onResize = () => {
+    if (measure()) draw();
+  };
+
+  const stopResize = observeResize(canvas, onResize);
+
+  measure();
+  if (reduced) {
+    progress = 1;
+    draw();
+  } else {
+    unsubscribe = subscribeFrame(onFrame);
+    canvas.addEventListener('pointermove', onPointerMove);
+    canvas.addEventListener('pointerleave', onPointerLeave);
+  }
+
+  return () => {
+    stopResize();
+    unsubscribe?.();
+    unsubscribe = null;
+    canvas.removeEventListener('pointermove', onPointerMove);
+    canvas.removeEventListener('pointerleave', onPointerLeave);
+  };
+}

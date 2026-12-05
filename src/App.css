@@ -545,6 +545,15 @@ main {
   transform: translateY(-2px);
 }
 
+/* ── 仓库图谱的最小高度 ──
+   16 行数据，每行要同时放下仓库名（10px 字）与条（约 5px），实测每行至少 16px。
+   16:9 在 375px 视口下只给 186px 高、在 1024px 的并排布局下只给 265px 高，
+   两种宽度下每行只剩 7.9 / 11.7px，名字会压到条上。
+   min-height 会压过 aspect-ratio；宽度 ≥768px 时 16:9 本来就高于 340px，不受影响。 */
+.stage[data-figure='repo-graph'] {
+  min-height: 340px;
+}
+
 /* ── 屏间距与小屏压缩 ── */
 
 @media (max-width: 720px) {
