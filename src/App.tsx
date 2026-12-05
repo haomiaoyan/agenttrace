@@ -97,23 +97,25 @@ export default function App() {
                 {t('s1.lede2')}
               </p>
 
-              {/* 前三个是计数：GSAP 从 00 数到静态文本里的数
-                  （08 / 15 / 16，见 i18n 的 s1.factNv）。第四个不是数字，不参与。 */}
+              {/* 前三个是计数：GSAP 从 00 数到 `data-to` 的值
+                  （08 / 15 / 16，见 i18n 的 s1.factNv）。第四个不是数字，不参与。
+                  目标值走属性而不是从文本里读：这样切语言时 React 每次渲染都
+                  重新给出新目标，GSAP 不依赖「读到的当前文本是不是旧的」。 */}
               <div className="facts" data-anim="hero">
                 <div className="facts__item">
-                  <span className="facts__v" data-count>
+                  <span className="facts__v" data-count data-to={t('s1.fact1v')}>
                     {t('s1.fact1v')}
                   </span>
                   <span className="facts__k">{t('s1.fact1')}</span>
                 </div>
                 <div className="facts__item">
-                  <span className="facts__v" data-count>
+                  <span className="facts__v" data-count data-to={t('s1.fact2v')}>
                     {t('s1.fact2v')}
                   </span>
                   <span className="facts__k">{t('s1.fact2')}</span>
                 </div>
                 <div className="facts__item">
-                  <span className="facts__v" data-count>
+                  <span className="facts__v" data-count data-to={t('s1.fact3v')}>
                     {t('s1.fact3v')}
                   </span>
                   <span className="facts__k">{t('s1.fact3')}</span>

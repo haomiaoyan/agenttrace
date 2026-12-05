@@ -90,7 +90,6 @@ export function startRepoGraph(
     const inlineBand = Math.max(52, f.w * LABEL_W_RATIO);
     const stacked = widest > inlineBand - 12;
 
-    const labelW = stacked ? PAD : PAD + inlineBand;
     const barX = stacked ? PAD : PAD + inlineBand;
     const barW = Math.max(20, f.w - barX - PAD - 42);
 
@@ -110,7 +109,6 @@ export function startRepoGraph(
         stacked,
       };
     });
-    if (stacked) void labelW;
   };
 
   const measure = (): boolean => {
@@ -220,6 +218,9 @@ export function startRepoGraph(
 
   // 行是通栏的，只有 y 决定命中；x 不参与，指针在画布任何横向位置都算
   const hit = (cy: number): number => {
+    // repos 为空时 rows 也是空的；Phase 3 换成真实数据后这一步会真的走到
+    if (!rows.length) return -1;
+
     let best = -1;
     let bestD = Infinity;
     for (let i = 0; i < rows.length; i++) {
@@ -230,9 +231,8 @@ export function startRepoGraph(
         best = i;
       }
     }
-    return bestD <= HIT_RADIUS + Math.max(rows[0].h, rows[1] ? rows[1].nameY - rows[0].nameY : 0) / 2
-      ? best
-      : -1;
+    const rowPitch = rows[1] ? rows[1].nameY - rows[0].nameY : rows[0].h;
+    return bestD <= HIT_RADIUS + Math.max(rows[0].h, rowPitch) / 2 ? best : -1;
   };
 
   const onFrame = (now: number) => {
@@ -271,6 +271,10 @@ export function startRepoGraph(
   if (reduced) {
     progress = 1;
     draw();
+    // reduce 下也要能看每行的最后提交日期（日期只在悬停时画）。
+    // 悬停重绘是事件驱动的一次绘制，不订阅帧循环、没有任何补间。
+    canvas.addEventListener('pointermove', onPointerMove);
+    canvas.addEventListener('pointerleave', onPointerLeave);
   } else {
     unsubscribe = subscribeFrame(onFrame);
     canvas.addEventListener('pointermove', onPointerMove);

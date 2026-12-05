@@ -79,16 +79,6 @@ export function rgba(c: RGB, a = 1): string {
   return `rgba(${c.r},${c.g},${c.b},${a})`;
 }
 
-/** 两个颜色按 t 线性插值（0 = a，1 = b）。 */
-export function mix(a: RGB, b: RGB, t: number): RGB {
-  const k = Math.max(0, Math.min(1, t));
-  return {
-    r: clamp255(a.r + (b.r - a.r) * k),
-    g: clamp255(a.g + (b.g - a.g) * k),
-    b: clamp255(a.b + (b.b - a.b) * k),
-  };
-}
-
 export function palette(canvas: HTMLCanvasElement): Palette {
   const cs = getComputedStyle(canvas);
   const read = (name: string, fb: RGB): RGB => parseColor(cs.getPropertyValue(name)) ?? fb;
@@ -150,16 +140,6 @@ export function observeResize(canvas: HTMLCanvasElement, cb: () => void): () => 
   }
   window.addEventListener('resize', cb);
   return () => window.removeEventListener('resize', cb);
-}
-
-/** 元素在视口里的露出比例 0..1，用于「滚进来才开始动」。 */
-export function revealProgress(el: Element): number {
-  const r = el.getBoundingClientRect();
-  const vh = window.innerHeight || 1;
-  // 顶边从 vh 走进 0.78vh 的过程中，0 → 1
-  const span = Math.max(1, vh * 0.28);
-  const p = (vh * 0.9 - r.top) / span;
-  return Math.max(0, Math.min(1, p));
 }
 
 export function easeOutCubic(t: number): number {

@@ -220,7 +220,11 @@ export function startTraceGraph(
       const boxH = 34;
       const bx = Math.max(PAD - 8, Math.min(w - boxW - PAD + 8, nd.x - boxW / 2));
       const above = nd.y > h / 2;
-      const by = above ? nd.y - 18 - boxH : nd.y + 18;
+      // 下限：figcaption 绝对定位在左下角，压到它上面就是两层字叠在一起。
+      // 上限：别顶出画布上沿。两个都要夹。
+      const CAPTION_BAND = 30;
+      const raw = above ? nd.y - 18 - boxH : nd.y + 18;
+      const by = Math.max(6, Math.min(h - CAPTION_BAND - boxH, raw));
 
       ctx.fillStyle = rgba(pal.surface, 0.96);
       roundRect(ctx, bx, by, boxW, boxH, 7);
@@ -259,17 +263,16 @@ export function startTraceGraph(
     const dt = lastNow ? Math.min(64, now - lastNow) : 16;
     lastNow = now;
 
-    if (progress < 1) {
-      progress = Math.min(1, progress + dt / REVEAL_MS);
-      draw();
-      if (progress >= 1) {
-        // 揭示结束：退订，页面静止时不再有帧回调
-        unsubscribe?.();
-        unsubscribe = null;
-      }
-      return;
-    }
+    // 订阅后第一帧仍可能是 progress === 1（reduced 不会走到这里，但重挂时
+    // progress 可能已经是 1），所以这里不假设 progress < 1。
+    if (progress < 1) progress = Math.min(1, progress + dt / REVEAL_MS);
     draw();
+
+    if (progress >= 1) {
+      // 揭示结束：退订，页面静止时不再有帧回调
+      unsubscribe?.();
+      unsubscribe = null;
+    }
   };
 
   const onPointerMove = (e: PointerEvent) => {
