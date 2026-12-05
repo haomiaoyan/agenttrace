@@ -136,10 +136,6 @@ export const dict: { zh: Record<string, string>; en: Record<string, string> } = 
     'stage.8': '实现',
 
     's5.logLabel': 'sha256sum 复核',
-    's5.snippet': `$ rm .agents/skills/grill-me .agents/skills/grill
-$ sha256sum src/assets/fonts/inter-tight-latin.woff2
-44872  ~/workspace/agenttrace/src/assets/fonts/inter-tight-latin.woff2
-# 路径已替换为 ~/workspace，用户名替换为 <user>，未保留原始串`,
     's1.fact1v': '08',
     's1.fact2v': '15',
     's1.fact3v': '16',
@@ -271,10 +267,6 @@ $ sha256sum src/assets/fonts/inter-tight-latin.woff2
     'stage.8': 'Implement',
 
     's5.logLabel': 'sha256sum check',
-    's5.snippet': `$ rm .agents/skills/grill-me .agents/skills/grill
-$ sha256sum src/assets/fonts/inter-tight-latin.woff2
-44872  ~/workspace/agenttrace/src/assets/fonts/inter-tight-latin.woff2
-# paths replaced with ~/workspace, username with <user>; originals not kept`,
     's1.fact1v': '08',
     's1.fact2v': '15',
     's1.fact3v': '16',

@@ -11,7 +11,7 @@ import { startTraceGraph } from './canvas/TraceGraph';
 import { startRepoGraph } from './canvas/RepoGraph';
 import { startStageFlow } from './canvas/StageFlow';
 import { setupScrollAnimations } from './lib/gsapSetup';
-import { traceEventsFor } from './data/trace.placeholder';
+import { traceEventsFor } from './data/trace.generated';
 import { repos } from './data/repos.generated';
 import './App.css';
 
@@ -232,16 +232,22 @@ export default function App() {
               <div className="logline">
                 <div className="logline__row">
                   <span className="logline__t">T+00:12</span>
+                  {/* 这两条是 s5 事件的摘要行，数字与下方展开的 redactedSnippet 同源 */}
                   <span className="logline__cmd">
-                    rm .agents/skills/<em>grill-me</em> .agents/skills/<em>grill</em>
+                    rm .claude/skills/<em>grill-me</em> .claude/skills/<em>grilling</em>
                   </span>
                 </div>
                 <div className="logline__row">
                   <span className="logline__t">T+00:13</span>
-                  <span className="logline__cmd">{t('s5.logLabel')} → 44872 bytes</span>
+                  <span className="logline__cmd">
+                    {t('s5.logLabel')} → 19e66020 / ec91c3f6
+                  </span>
                 </div>
-                {/* D15：入口展开的是已脱敏片段，标签明写「已脱敏」 */}
-                <RawSnippetButton snippet={t('s5.snippet')} label={t('s5.snippetLabel')} />
+                {/* D15：入口展开的是 s5 事件的 redactedSnippet，标签明写「已脱敏」 */}
+                <RawSnippetButton
+                  snippet={s5Events[0]?.redactedSnippet ?? ''}
+                  label={t('s5.snippetLabel')}
+                />
               </div>
               <figure
                 className="stage stage--wide"
