@@ -97,7 +97,9 @@ export function startTraceGraph(
       return {
         x: PAD + t * innerW,
         y: cy + Math.sin(i * 0.9 + hash01(ev.id) * Math.PI) * amp * side * jitter,
-        label: ev.tool,
+        // 标签用事件标题而不是工具名：一排 ops_bash 读不出任何信息，
+        // 标题（如「G01 责任转嫁」）才是这一屏真正要讲的东西。
+        label: ev.title.zh,
       };
     });
   };

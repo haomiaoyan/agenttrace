@@ -141,16 +141,20 @@ describe('redact — 不该动的东西', () => {
 });
 
 describe('traceEvents — 真实数据契约', () => {
-  it('8 个事件，每屏一个，screen 不重复', () => {
-    expect(traceEvents).toHaveLength(8);
+  it('覆盖全部 8 屏，且至少有一个屏带多个事件（节点图需要多节点）', () => {
+    // 不锁死总数：s6 的闸门有 12 项，就是 12 个节点。
+    // 契约是「8 屏都有数据」而不是「总数恰好 8」。
     expect(new Set(traceEvents.map((e) => e.screen)).size).toBe(8);
-    expect([...traceEvents.map((e) => e.screen)].sort((a, b) => a - b)).toEqual([
+    expect([...new Set(traceEvents.map((e) => e.screen))].sort((a, b) => a - b)).toEqual([
       1, 2, 3, 4, 5, 6, 7, 8,
     ]);
+    const byScreen = new Map<number, number>();
+    for (const e of traceEvents) byScreen.set(e.screen, (byScreen.get(e.screen) ?? 0) + 1);
+    expect(Math.max(...byScreen.values())).toBeGreaterThan(1);
   });
 
   it('id 唯一，字段齐全，at 是 ISO 8601', () => {
-    expect(new Set(traceEvents.map((e) => e.id)).size).toBe(8);
+    expect(new Set(traceEvents.map((e) => e.id)).size).toBe(traceEvents.length);
     for (const e of traceEvents) {
       expect(e.id).toBeTruthy();
       expect(e.tool).toBeTruthy();
@@ -192,11 +196,11 @@ describe('traceEvents — 真实数据契约', () => {
     expect(s5[0].redactedSnippet).not.toContain('lenovo');
   });
 
-  it('traceEventsFor 只返回该屏', () => {
+  it('traceEventsFor 只返回该屏，且每屏非空', () => {
     for (const screen of [1, 2, 3, 4, 5, 6, 7, 8] as const) {
       const got = traceEventsFor(screen);
-      expect(got).toHaveLength(1);
-      expect(got[0].screen).toBe(screen);
+      expect(got.length).toBeGreaterThan(0);
+      expect(got.every((e) => e.screen === screen)).toBe(true);
     }
   });
 });

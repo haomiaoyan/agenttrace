@@ -250,7 +250,7 @@ export default function App() {
         </section>
 
         {/* ── 6 审查 ── */}
-        <section id="s6" className="section" data-split aria-labelledby="s6-title">
+        <section id="s6" className="section section--repo" data-split aria-labelledby="s6-title">
           <div className="section__inner">
             <div className="section__head">
               <p className="section__kicker">{t('s6.kicker')}</p>
