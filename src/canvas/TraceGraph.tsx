@@ -11,6 +11,7 @@ import {
   palette,
   rgba,
   roundRect,
+  snap,
 } from './kit';
 import type { Fitted, Palette } from './kit';
 
@@ -43,11 +44,15 @@ function clamp01(v: number): number {
   return v < 0 ? 0 : v > 1 ? 1 : v;
 }
 
-/** 居中绘制的标签：把中心夹在 [maxW/2, w-maxW/2]，首尾节点就不会被裁字。 */
-export function clampLabelX(x: number, w: number, maxW: number): number {
+/**
+ * 居中绘制的标签：把中心夹在 [maxW/2, w-maxW/2]，首尾节点就不会被裁字。
+ * margin 再往里收一点——不留边距时首节点的标签会顶到画布边缘（实测 1440 下
+ * 起点只有 5px，紧贴四角刻度），看着像被切了一半。
+ */
+export function clampLabelX(x: number, w: number, maxW: number, margin = 0): number {
   const half = maxW / 2;
-  if (w < maxW) return w / 2;
-  return Math.max(half, Math.min(w - half, x));
+  if (w < maxW + margin * 2) return w / 2;
+  return Math.max(half + margin, Math.min(w - half - margin, x));
 }
 
 /**
@@ -231,14 +236,16 @@ export function startTraceGraph(
         const cy = PAD + Math.max(1, h - PAD * 2) / 2;
         const away = nd.y < cy ? -1 : 1;
         const maxW = maxWFor(nd.label);
-        const cx = clampLabelX(nd.x, w, maxW);
+        // 坐标对齐到设备像素：节点 x 是插值出来的小数（5 个节点、宽 637 时落在
+        // 172.25 / 318.5），文字画在半像素上会被抗锯齿摊开，1x 屏上就是发虚。
+        const cx = snap(clampLabelX(nd.x, w, maxW, 8), fit.dpr);
         const parts = splitCode(nd.label);
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
 
         if (parts && pitch >= 52) {
           const lineH = 14;
-          const blockCy = nd.y + away * (r + 8 + lineH);
+          const blockCy = snap(nd.y + away * (r + 8 + lineH), fit.dpr);
 
           ctx.font = `10px ${MONO}`;
           ctx.fillStyle = rgba(isHover ? pal.accent : pal.text3, 0.72 + 0.28 * alpha);
@@ -252,11 +259,14 @@ export function startTraceGraph(
           // 标题交给悬停浮层——比挤成一团可读。
           ctx.font = `10px ${MONO}`;
           ctx.fillStyle = rgba(isHover ? pal.accent : pal.text3, 0.6 + 0.4 * alpha);
-          ctx.fillText(parts.code, cx, nd.y + away * (r + 8));
+          ctx.fillText(parts.code, cx, snap(nd.y + away * (r + 8), fit.dpr));
         } else {
-          ctx.font = `10px ${MONO}`;
-          ctx.fillStyle = rgba(isHover ? pal.text : pal.text3, 0.55 + 0.45 * alpha);
-          ctx.fillText(clipText(ctx, nd.label, maxW), cx, nd.y + away * (r + 7));
+          // 无编号的标题（s2/s5）：走 SANS 而不是 MONO——MONO 链首的 Cascadia Mono
+          // 没有中文字形，中文按字回退到雅黑，10px 下笔画糊成一团；11px 的 SANS
+          // 直连雅黑，同字号明显更实。对比度也提了一档（text3 0.55 → text2 0.7）。
+          ctx.font = `11px ${SANS}`;
+          ctx.fillStyle = rgba(isHover ? pal.text : pal.text2, 0.7 + 0.3 * alpha);
+          ctx.fillText(clipText(ctx, nd.label, maxW), cx, snap(nd.y + away * (r + 7), fit.dpr));
         }
       }
     }

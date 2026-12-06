@@ -39,6 +39,8 @@ const MIME = {
 const id = process.argv[2] || 's3';
 const width = Number(process.argv[3] || 1440);
 const height = Number(process.argv[4] || 900);
+/** SHOT_DPR=2 可以模拟高分屏，用来验证 canvas 后备缓冲是否跟着 dpr 走 */
+const dpr = Number(process.env.SHOT_DPR || 1);
 
 if (!CHROME) {
   console.error('no chrome');
@@ -67,8 +69,8 @@ mkdirSync(TMP, { recursive: true });
 const browser = await puppeteer.launch({
   executablePath: CHROME,
   headless: true,
-  args: ['--force-device-scale-factor=1', '--hide-scrollbars'],
-  defaultViewport: { width, height, deviceScaleFactor: 1 },
+  args: [`--force-device-scale-factor=${dpr}`, "--hide-scrollbars"],
+  defaultViewport: { width, height, deviceScaleFactor: dpr },
 });
 
 const page = await browser.newPage();

@@ -152,7 +152,9 @@ export default function App() {
               <p className="section__lede2">{t('s2.lede2')}</p>
             </div>
             <div className="section__stage">
-              <figure className="stage stage--tall" data-figure="trace-graph" data-reveal>
+              {/* s2 只有 5 个节点，4:3 的框会空出上下两大片，波形挤在中间三分之一，
+                  标签因此显得又小又散。与 s5/s6 统一成 16:9。 */}
+              <figure className="stage stage--wide" data-figure="trace-graph" data-reveal>
                 <CanvasMount
                   id="canvas-s2"
                   ariaLabel={t('s2.canvas')}

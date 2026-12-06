@@ -17,6 +17,13 @@ describe('TraceGraph 标签边界', () => {
   it('画布过窄时标签中心落在画布中点', () => {
     expect(clampLabelX(10, 40, 120)).toBe(20);
   });
+
+  it('margin 把首尾标签从画布边缘往里收', () => {
+    expect(clampLabelX(26, 640, 120, 8)).toBe(68);
+    expect(clampLabelX(614, 640, 120, 8)).toBe(572);
+    // 收完会小于标签宽度时退回居中，宁可贴边也不让标签反向溢出
+    expect(clampLabelX(20, 130, 120, 8)).toBe(65);
+  });
 });
 
 describe('TraceGraph 标签拆行', () => {

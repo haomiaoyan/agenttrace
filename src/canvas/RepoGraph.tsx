@@ -8,6 +8,7 @@ import {
   palette,
   rgba,
   roundRect,
+  snap,
 } from './kit';
 import type { Fitted, Palette } from './kit';
 
@@ -198,7 +199,7 @@ export function startRepoGraph(
         ctx.textAlign = 'left';
         ctx.textBaseline = 'middle';
         ctx.fillStyle = rgba(isHover ? pal.text : pal.text2, 0.55 + 0.45 * rowLit);
-        ctx.fillText(String(repo.commitCount), r.end + 8, r.y + r.h / 2);
+        ctx.fillText(String(repo.commitCount), r.end + 8, snap(r.y + r.h / 2, fit.dpr));
       }
 
       // 仓库名：堆叠模式下走上一行，并排模式下与条同高
@@ -207,7 +208,12 @@ export function startRepoGraph(
       ctx.textBaseline = r.stacked ? 'top' : 'middle';
       ctx.fillStyle = rgba(isHover ? pal.text : pal.text2, 0.6 + 0.4 * rowLit);
       const nameMax = r.stacked ? w - PAD * 2 - 34 : r.barX - PAD - 10;
-      ctx.fillText(clipText(ctx, repo.id, nameMax), PAD, r.stacked ? r.nameY : r.y + r.h / 2);
+      // 行高是除出来的（avail/n），行中心常落在 .5 上；对齐设备像素再写，避免 1x 下发虚
+      ctx.fillText(
+        clipText(ctx, repo.id, nameMax),
+        PAD,
+        snap(r.stacked ? r.nameY : r.y + r.h / 2, fit.dpr),
+      );
 
       // 日期：只在悬停时浮出，固定画在 commit 数右侧的独立栏里，
       // 不与数字或条形共用 x 区间（之前右对齐到 w-PAD 会和数字叠在一起）。
@@ -219,7 +225,7 @@ export function startRepoGraph(
         ctx.fillText(
           repo.lastCommit,
           r.barX + r.barW + 44,
-          r.stacked ? r.nameY : r.y + r.h / 2,
+          snap(r.stacked ? r.nameY : r.y + r.h / 2, fit.dpr),
         );
       }
     }

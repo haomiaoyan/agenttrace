@@ -178,6 +178,17 @@ export function clipText(ctx: CanvasRenderingContext2D, text: string, maxW: numb
   return s + '…';
 }
 
+/**
+ * 把绘制坐标对齐到设备像素。
+ *
+ * 节点位置是插值算出来的（x = PAD + t * innerW，t = i/(n-1)），几乎必然是小数，
+ * 比如 5 个节点、宽 637 时 x 落在 26 / 172.25 / 318.5 …。文字画在半像素上会被
+ * 抗锯齿摊到两个像素里，1x 屏上就是「糊」。对齐到设备像素后笔画才落在整格上。
+ */
+export function snap(v: number, dpr: number): number {
+  return Math.round(v * dpr) / dpr;
+}
+
 /** 当前界面语言，canvas 里画的双语标签按它选。 */
 export function currentLang(): 'zh' | 'en' {
   return document.documentElement.lang.toLowerCase().startsWith('zh') ? 'zh' : 'en';
