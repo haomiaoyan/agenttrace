@@ -9,7 +9,6 @@ import { useActiveSection } from './hooks/useActiveSection';
 import { CanvasMount } from './canvas/CanvasMount';
 import { startTraceGraph } from './canvas/TraceGraph';
 import { startRepoGraph } from './canvas/RepoGraph';
-import pipelineSvg from './assets/pipeline.svg';
 import { setupScrollAnimations } from './lib/gsapSetup';
 import { traceEventsFor } from './data/trace.generated';
 import { repos } from './data/repos.generated';
@@ -300,11 +299,11 @@ export default function App() {
               <p className="section__lede2">{t('s7.lede2')}</p>
             </div>
             <figure className="pipeline" data-reveal>
-              <img
-                className="pipeline__img"
-                src={pipelineSvg}
-                alt={t('s7.canvas')}
-                decoding="async"
+              <iframe
+                className="pipeline__frame"
+                src={`${import.meta.env.BASE_URL}pipeline.html`}
+                title={t('s7.canvas')}
+                loading="lazy"
               />
               <figcaption className="pipeline__caption">{t('s7.canvas')}</figcaption>
             </figure>

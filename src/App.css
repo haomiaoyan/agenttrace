@@ -630,10 +630,15 @@ main {
   border: 1px solid var(--line);
 }
 
-.pipeline__img {
+/* 交互图用 iframe 承载：它自带工具栏、缩放、节点点选和主题切换，
+   放进同文档会与主站的样式和键盘焦点打架。
+   高度按 archify 内部的 16:9 画布 + 工具栏估算，保证图完整露出不被裁。 */
+.pipeline__frame {
   display: block;
   width: 100%;
-  height: auto;
+  height: clamp(560px, 78vh, 900px);
+  border: 0;
+  background: transparent;
 }
 
 .pipeline__caption {
