@@ -165,7 +165,7 @@ export default function App() {
         </section>
 
         {/* ── 3 工作区扫描 ── */}
-        <section id="s3" className="section" data-split aria-labelledby="s3-title">
+        <section id="s3" className="section section--repo" data-split aria-labelledby="s3-title">
           <div className="section__inner">
             <div className="section__head">
               <p className="section__kicker">{t('s3.kicker')}</p>
