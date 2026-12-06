@@ -657,7 +657,8 @@ main {
 
 /* ── 第 3 屏：仓库活跃度图谱同样以图为主 ──
    分栏会把它压进半幅，16 行名字在半栏里挤成一团。
-   这里改成上下：文字在上、图占满整幅宽度，并给足高度。 */
+   这一屏的主题就是这张图，所以改成上下布局、图占满宽度，并把高度抬高，
+   让 16 行条形有足够行高。 */
 .section--repo .section__inner {
   grid-template-columns: minmax(0, 1fr);
   max-width: min(1760px, calc(100vw - 48px));
@@ -673,7 +674,7 @@ main {
 
 .section--repo .stage--wide {
   aspect-ratio: auto;
-  height: clamp(520px, 62vh, 720px);
+  height: clamp(660px, 76vh, 880px);
 }
 
 /* 覆盖 split 布局的窄屏规则，避免它在中等宽度又切回两栏 */

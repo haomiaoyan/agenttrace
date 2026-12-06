@@ -91,7 +91,11 @@ export function startRepoGraph(
     const stacked = widest > inlineBand - 12;
 
     const barX = stacked ? PAD : PAD + inlineBand;
-    const barW = Math.max(20, f.w - barX - PAD - 42);
+    // 右侧要给两样东西留位置：commit 数（约 42px）和悬停时的日期（约 64px）。
+    // 之前只留 42px，日期用 textAlign:right 画在 w-PAD，条形拉满时就压在数字上。
+    const NUM_GUTTER = 42;
+    const DATE_GUTTER = 68;
+    const barW = Math.max(20, f.w - barX - PAD - NUM_GUTTER - DATE_GUTTER);
 
     // 堆叠时每行要额外撑出一行文字的高度；行数固定 16，行高按可用高度重算
     const rowStep = stacked ? Math.max(14, avail / Math.max(1, n)) : rowH + gap;
@@ -193,13 +197,18 @@ export function startRepoGraph(
       const nameMax = r.stacked ? w - PAD * 2 - 34 : r.barX - PAD - 10;
       ctx.fillText(clipText(ctx, repo.id, nameMax), PAD, r.stacked ? r.nameY : r.y + r.h / 2);
 
-      // 日期：只在悬停时浮出右侧，避免 16 行叠满小字
+      // 日期：只在悬停时浮出，固定画在 commit 数右侧的独立栏里，
+      // 不与数字或条形共用 x 区间（之前右对齐到 w-PAD 会和数字叠在一起）。
       if (isHover) {
         ctx.font = `9px ${MONO}`;
-        ctx.textAlign = 'right';
+        ctx.textAlign = 'left';
         ctx.textBaseline = r.stacked ? 'top' : 'middle';
         ctx.fillStyle = rgba(pal.accent, 0.9);
-        ctx.fillText(repo.lastCommit, w - PAD, r.stacked ? r.nameY : r.y + r.h / 2);
+        ctx.fillText(
+          repo.lastCommit,
+          r.barX + r.barW + 44,
+          r.stacked ? r.nameY : r.y + r.h / 2,
+        );
       }
     }
 
