@@ -50,6 +50,16 @@ export function clampLabelX(x: number, w: number, maxW: number): number {
   return Math.max(half, Math.min(w - half, x));
 }
 
+/**
+ * 标题形如「D7 活干到底」时拆成编号与正文，画成上下两行。
+ * 只认 D/G/R + 1~2 位数字的前缀——「15 条决策落成计划」这种以数字开头的标题
+ * 拆开会得到「15 / 条决策落成计划」，读起来是断的，所以不拆。
+ */
+export function splitCode(label: string): { code: string; text: string } | null {
+  const m = /^([DGR]\d{1,2})\s+(\S.*)$/.exec(label.trim());
+  return m ? { code: m[1], text: m[2] } : null;
+}
+
 /** 三次贝塞尔上取点，用来画「部分已点亮」的边。 */
 function cubicAt(
   ax: number,
@@ -179,6 +189,13 @@ export function startTraceGraph(
     }
 
     // ── 节点 ──
+    // 标签可用的横向宽度：拆两行的短标题按节点间距给，单行的长标题沿用旧口径。
+    const pitch = (w - PAD * 2) / Math.max(1, n - 1);
+    const maxWFor = (label: string): number =>
+      splitCode(label)
+        ? Math.min(132, Math.max(60, pitch * 0.92))
+        : Math.min(120, (w - PAD * 2) / Math.max(2, n) + 46);
+
     for (let i = 0; i < n; i++) {
       const nd = nodes[i];
       const alpha = clamp01(head - i + 1);
@@ -206,19 +223,41 @@ export function startTraceGraph(
         ctx.fill();
       }
 
-      // 标签：节点在中心线以上就写在下方，反之写在上方，减少连线压字
+      // 标签一律放在「背离中心线」的一侧。
+      // 之前放在朝中心线一侧（节点在中心线以上就写在下方），而波形在这里正好
+      // 折回中心线，标签就压在曲线上（D2/D5/D8 都糊在线上）。
+      // 标题形如「D7 活干到底」时拆两行：编号在上、标题在下，字号从 9.5 提到 10/12。
       if (alpha > 0.15) {
-        const below = nd.y <= h / 2;
-        ctx.font = `9.5px ${MONO}`;
+        const cy = PAD + Math.max(1, h - PAD * 2) / 2;
+        const away = nd.y < cy ? -1 : 1;
+        const maxW = maxWFor(nd.label);
+        const cx = clampLabelX(nd.x, w, maxW);
+        const parts = splitCode(nd.label);
         ctx.textAlign = 'center';
-        ctx.textBaseline = below ? 'top' : 'bottom';
-        ctx.fillStyle = rgba(isHover ? pal.text : pal.text3, 0.55 + 0.45 * alpha);
-        const maxW = Math.min(120, (w - PAD * 2) / Math.max(2, n) + 46);
-        ctx.fillText(
-          clipText(ctx, nd.label, maxW),
-          clampLabelX(nd.x, w, maxW),
-          nd.y + (below ? r + 6 : -(r + 6)),
-        );
+        ctx.textBaseline = 'middle';
+
+        if (parts && pitch >= 52) {
+          const lineH = 14;
+          const blockCy = nd.y + away * (r + 8 + lineH);
+
+          ctx.font = `10px ${MONO}`;
+          ctx.fillStyle = rgba(isHover ? pal.accent : pal.text3, 0.72 + 0.28 * alpha);
+          ctx.fillText(parts.code, cx, blockCy - lineH / 2);
+
+          ctx.font = `12px ${SANS}`;
+          ctx.fillStyle = rgba(isHover ? pal.text : pal.text2, 0.62 + 0.38 * alpha);
+          ctx.fillText(clipText(ctx, parts.text, maxW), cx, blockCy + lineH / 2);
+        } else if (parts) {
+          // 窄屏：节点间距不到 52px，两行标签会互相盖住，只留编号，
+          // 标题交给悬停浮层——比挤成一团可读。
+          ctx.font = `10px ${MONO}`;
+          ctx.fillStyle = rgba(isHover ? pal.accent : pal.text3, 0.6 + 0.4 * alpha);
+          ctx.fillText(parts.code, cx, nd.y + away * (r + 8));
+        } else {
+          ctx.font = `10px ${MONO}`;
+          ctx.fillStyle = rgba(isHover ? pal.text : pal.text3, 0.55 + 0.45 * alpha);
+          ctx.fillText(clipText(ctx, nd.label, maxW), cx, nd.y + away * (r + 7));
+        }
       }
     }
 

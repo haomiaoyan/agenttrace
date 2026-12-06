@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clampLabelX } from '../src/canvas/TraceGraph';
+import { clampLabelX, splitCode } from '../src/canvas/TraceGraph';
 
 describe('TraceGraph 标签边界', () => {
   it('首尾节点的标签不越出画布', () => {
@@ -16,5 +16,20 @@ describe('TraceGraph 标签边界', () => {
 
   it('画布过窄时标签中心落在画布中点', () => {
     expect(clampLabelX(10, 40, 120)).toBe(20);
+  });
+});
+
+describe('TraceGraph 标签拆行', () => {
+  it('D7 活干到底 拆成编号与标题', () => {
+    expect(splitCode('D7 活干到底')).toEqual({ code: 'D7', text: '活干到底' });
+    expect(splitCode('D12 加载时机')).toEqual({ code: 'D12', text: '加载时机' });
+    expect(splitCode('G01 责任转嫁')).toEqual({ code: 'G01', text: '责任转嫁' });
+  });
+
+  it('以数字开头的普通标题不拆', () => {
+    // 拆开会得到「15 / 条决策落成计划」，读起来是断的
+    expect(splitCode('15 条决策落成计划')).toBeNull();
+    expect(splitCode('先确认仓库存在')).toBeNull();
+    expect(splitCode('README 与部署')).toBeNull();
   });
 });

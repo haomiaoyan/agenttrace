@@ -87,7 +87,14 @@ export function startRepoGraph(
       mctx.font = `10px ${MONO}`;
       widest = repos.reduce((m, r) => Math.max(m, mctx.measureText(r.id).width), 0);
     }
-    const inlineBand = Math.max(52, f.w * LABEL_W_RATIO);
+    /**
+     * 标签带只按「最长仓库名 + 26px 间隙」给，不按比例给。
+     * 之前是 max(52, w*0.34)：1440 视口下宽 1310，标签带 445px，
+     * 而最长名 software-schoolwork-lifemap 实测只占 168px，条形起点被推到 x=467，
+     * 左边空出近 300px（截图里名字和条形像两栏各说各话）。
+     * 上限仍保留 0.34 的比例，窄屏才不会把条形挤没。
+     */
+    const inlineBand = Math.min(Math.max(52, f.w * LABEL_W_RATIO), widest + 26);
     const stacked = widest > inlineBand - 12;
 
     const barX = stacked ? PAD : PAD + inlineBand;
@@ -134,24 +141,29 @@ export function startRepoGraph(
 
     const lit = easeOutCubic(progress);
 
-    // 表头：commit 数的刻度线（0 与 max），给条长一个参照
+    // 表头：commit 数的刻度线（0 与 max），给条长一个参照。
+    // 竖线只画到条形区的上下沿——之前下端画到 h - CAPTION_RESERVE + 6，
+    // 比最后一行条形多出 14px，截图里两条竖线在底部吊着一截没有落点的尾巴。
     const geo = rows[0];
+    const lastRow = rows[rows.length - 1];
+    const plotTop = geo.y;
+    const plotBot = lastRow.y + lastRow.h;
     ctx.strokeStyle = rgba(pal.line, 0.45);
     ctx.lineWidth = 1;
     ctx.beginPath();
-    ctx.moveTo(geo.barX, PAD + 2);
-    ctx.lineTo(geo.barX, h - CAPTION_RESERVE + 6);
-    ctx.moveTo(geo.end, PAD + 2);
-    ctx.lineTo(geo.end, h - CAPTION_RESERVE + 6);
+    ctx.moveTo(geo.barX, plotTop);
+    ctx.lineTo(geo.barX, plotBot);
+    ctx.moveTo(geo.end, plotTop);
+    ctx.lineTo(geo.end, plotBot);
     ctx.stroke();
 
     ctx.font = `8.5px ${MONO}`;
     ctx.fillStyle = rgba(pal.text3, 0.7);
     ctx.textAlign = 'left';
     ctx.textBaseline = 'bottom';
-    ctx.fillText('0', geo.barX, PAD);
+    ctx.fillText('0', geo.barX, plotTop - 4);
     ctx.textAlign = 'right';
-    ctx.fillText(String(maxCount), geo.end, PAD);
+    ctx.fillText(String(maxCount), geo.end, plotTop - 4);
 
     for (let i = 0; i < n; i++) {
       const r = rows[i];
