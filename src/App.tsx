@@ -245,6 +245,19 @@ export default function App() {
                   label={t('s5.snippetLabel')}
                 />
               </div>
+              <figure
+                className="stage stage--wide"
+                data-figure="trace-graph"
+                data-reveal
+                style={{ marginTop: 16 }}
+              >
+                <CanvasMount
+                  id="canvas-s5"
+                  ariaLabel={t('s5.canvas')}
+                  start={(canvas, o) => startTraceGraph(canvas, s5Events, o)}
+                />
+                <figcaption className="stage__caption">{t('s5.canvas')}</figcaption>
+              </figure>
             </div>
           </div>
         </section>

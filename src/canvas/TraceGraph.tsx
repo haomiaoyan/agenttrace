@@ -43,6 +43,13 @@ function clamp01(v: number): number {
   return v < 0 ? 0 : v > 1 ? 1 : v;
 }
 
+/** 居中绘制的标签：把中心夹在 [maxW/2, w-maxW/2]，首尾节点就不会被裁字。 */
+export function clampLabelX(x: number, w: number, maxW: number): number {
+  const half = maxW / 2;
+  if (w < maxW) return w / 2;
+  return Math.max(half, Math.min(w - half, x));
+}
+
 /** 三次贝塞尔上取点，用来画「部分已点亮」的边。 */
 function cubicAt(
   ax: number,
@@ -207,7 +214,11 @@ export function startTraceGraph(
         ctx.textBaseline = below ? 'top' : 'bottom';
         ctx.fillStyle = rgba(isHover ? pal.text : pal.text3, 0.55 + 0.45 * alpha);
         const maxW = Math.min(120, (w - PAD * 2) / Math.max(2, n) + 46);
-        ctx.fillText(clipText(ctx, nd.label, maxW), nd.x, nd.y + (below ? r + 6 : -(r + 6)));
+        ctx.fillText(
+          clipText(ctx, nd.label, maxW),
+          clampLabelX(nd.x, w, maxW),
+          nd.y + (below ? r + 6 : -(r + 6)),
+        );
       }
     }
 

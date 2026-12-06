@@ -186,14 +186,15 @@ describe('traceEvents — 真实数据契约', () => {
 
   it('s5 是真实会话轨迹，带里程碑与统计', () => {
     const s5 = traceEventsFor(5);
-    expect(s5).toHaveLength(1);
-    // 这条来自 session-79fcd236（molcosmos），记录的是从选题到推仓库的完整链
-    expect(s5[0].redactedSnippet).toContain('session-79fcd236');
-    expect(s5[0].redactedSnippet).toContain('git push -u origin main');
-    expect(s5[0].redactedSnippet).toContain('1167 次工具调用');
+    // 第一条是整条会话的汇总（来自 session-79fcd236），后面是同一会话的 11 个里程碑
+    const summary = s5.find((e) => e.id === 's5-molcosmos-push');
+    expect(summary).toBeDefined();
+    expect(summary.redactedSnippet).toContain('session-79fcd236');
+    expect(summary.redactedSnippet).toContain('git push -u origin main');
+    expect(summary.redactedSnippet).toContain('1167 次工具调用');
     // 脱敏后的片段里不能再出现本机盘符或用户名
-    expect(s5[0].redactedSnippet).not.toMatch(/D:\\/);
-    expect(s5[0].redactedSnippet).not.toContain('lenovo');
+    expect(summary.redactedSnippet).not.toMatch(/D:\\/);
+    expect(summary.redactedSnippet).not.toContain('lenovo');
   });
 
   it('traceEventsFor 只返回该屏，且每屏非空', () => {
@@ -202,6 +203,11 @@ describe('traceEvents — 真实数据契约', () => {
       expect(got.length).toBeGreaterThan(0);
       expect(got.every((e) => e.screen === screen)).toBe(true);
     }
+  });
+
+  it('s2 与 s5 的节点图不是孤点', () => {
+    expect(traceEventsFor(2).length).toBeGreaterThanOrEqual(4);
+    expect(traceEventsFor(5).length).toBeGreaterThanOrEqual(8);
   });
 });
 

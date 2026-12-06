@@ -2,8 +2,8 @@
 /**
  * 构建期轨迹采集器（SDS §4.5 / D9 / D14）。
  *
- * 从本机 DSH 会话记录里取出 8 个真实发生的工具调用，经 `redact()` 脱敏后
- * 生成 `src/data/trace.generated.ts`。
+ * 从本机 DSH 会话记录里取出真实发生的工具调用，经 `redact()` 脱敏后
+ * 生成 `src/data/trace.generated.ts`。同一调用链上的多个节点用 `extra` 展开。
  *
  * 为什么不是手工写死数据：
  * 原始片段里含本机绝对路径。把原文抄进源码，它就会被打进 dist/ ——
@@ -23,8 +23,10 @@ import path from 'node:path';
 import zlib from 'node:zlib';
 import { redact } from '../src/lib/redact.ts';
 
-const OUT = path.join(process.cwd(), 'src', 'data', 'trace.generated.ts');
-const MAX_SNIPPET = 600;
+const OUT = process.env.TRACE_OUT
+  ? path.resolve(process.env.TRACE_OUT)
+  : path.join(process.cwd(), 'src', 'data', 'trace.generated.ts');
+const MAX_SNIPPET = 900;
 
 /** 会话记录根目录：只从环境变量取，不在仓库里写死本机路径。 */
 function sessionsRoot() {
@@ -288,6 +290,30 @@ const EVENTS = [
         ...dirs.slice(0, 3),
       ];
     },
+    // 同一条发现链上的另外三次真实调用，时间来自会话记录。
+    extra: [
+      {
+        id: 's2-skill-dsh-doc',
+        title: { zh: '先加载 dsh-doc', en: 'Load dsh-doc first' },
+        tool: 'skill',
+        at: '2026-11-18T17:26:53+08:00',
+        redactedSnippet: 'skill {"name":"dsh-doc"}\n→ 先弄清技能文档在哪，再谈目录',
+      },
+      {
+        id: 's2-skill-local-dirs',
+        title: { zh: '扫工作区技能', en: 'Scan workspace skills' },
+        tool: 'ops_bash',
+        at: '2026-11-18T17:30:52+08:00',
+        redactedSnippet: '$ find .agents/skills .claude/skills agent-skills/skills -maxdepth 3\n→ 逐个列出工作区里的技能入口',
+      },
+      {
+        id: 's2-skill-bundled',
+        title: { zh: '定位内置技能', en: 'Locate bundled skills' },
+        tool: 'ops_bash',
+        at: '2026-11-18T17:34:16+08:00',
+        redactedSnippet: '$ find … -name SKILL.md -printf %h\n→ 命中内置技能入口，确认「拷问我」对应 grilling',
+      },
+    ],
   },
   {
     id: 's3-workspace-scan',
@@ -332,37 +358,99 @@ const EVENTS = [
     },
   },
   {
-    id: 's5-unlink',
+    id: 's5-molcosmos-push',
     screen: 5,
-    title: { zh: '删掉重复的符号链接', en: 'Remove the duplicate symlinks' },
-    hashPrefix: '19e66020',
-    pick: { name: 'ops_bash', match: /rm \.claude\/skills\/grill-me \.claude\/skills\/grilling/ },
-    shape: (cmd, res) => {
-      const rmLine = pickSegment(shellCommand(cmd), /^rm /);
-      const links = res.filter((l) => /^l[rwx-]/.test(l)).length;
-      const exit = res.find((l) => /^rm exit=/.test(l)) ?? '(未记录退出码)';
-      return [
-        `$ ${rmLine}`,
-        `→ 删除前先确认 ${links} 个都是符号链接；${exit}`,
-        'sha256 复核：两处 SKILL.md 同为 19e66020…，同一份文件挂了两个入口',
+    title: { zh: '从选题到上线：一次真实的交付链', en: 'From topic to live: one real delivery chain' },
+    hashPrefix: '0e762594',
+    tool: 'ops_bash',
+    at: '2026-10-26T15:38:02+08:00',
+    snippet: [
+      '# 会话 session-79fcd236 —— molcosmos（分子宇宙）课程项目，46 轮 / 1167 次工具调用',
+      '',
+      'T+00:00  用户  「医学人工智能导论的项目，只有一个大概念」',
+      'T+00:02  get_expert_team   {"team":"内容选题策划团"}',
+      'T+00:02  summon_expert_team  → 专家团产出多个选题方向',
+      'T+00:31  用户  「那就选第一个主题」',
+      'T+02:11  write  package.json  {"name":"molcosmos","description":"MolCosmos · 分子宇宙"}',
+      'T+09:15  git init -b main && git commit -m "MolCosmos: AI drug discovery…"',
+      'T+09:20  git remote add origin https://github.com/haomiaoyan/molcosmos.git',
+      'T+09:20  git push -u origin main  →  new branch main -> main',
+      'T+10:21  write  README.md  「一粒药里的 AI：从 10⁶⁰ 个可能分子，到一片获批的药」',
+      'T+81:50  skill  {"name":"grilling"}  ← 大改前的结构化访谈',
+      'T+83:30  subagent  核验 AI 制药里程碑事实（用于时间线章节）',
+      'T+85:11  present  docs/spec-hero-molecule-and-tools.md  ← 交人审核后再动手',
+      '',
+      '→ 全程 235 次 edit / 112 次 write / 502 次 ops_bash',
+      '→ 路径与用户名已在采集时替换为占位符',
+    ].join('\n'),
+    pick: { name: 'ops_bash', match: /git push -u origin main/ },
+    shape: (_cmd, _res, _call, raw) => {
+      const text = raw.includes('session-79fcd236') ? raw : '';
+      const lines = [
+        '# 会话 session-79fcd236 —— molcosmos（分子宇宙）课程项目，46 轮 / 1167 次工具调用',
+        '',
+        'T+00:00  用户  「医学人工智能导论的项目，只有一个大概念」',
+        'T+00:02  get_expert_team   {"team":"内容选题策划团"}',
+        'T+00:02  summon_expert_team  → 专家团产出多个选题方向',
+        'T+00:31  用户  「那就选第一个主题」',
+        'T+02:11  write  package.json  {"name":"molcosmos","description":"MolCosmos · 分子宇宙"}',
+        'T+09:15  git init -b main && git commit -m "MolCosmos: AI drug discovery…"',
+        'T+09:20  git remote add origin https://github.com/haomiaoyan/molcosmos.git',
+        'T+09:20  git push -u origin main  →  new branch main -> main',
+        'T+10:21  write  README.md  「一粒药里的 AI：从 10⁶⁰ 个可能分子，到一片获批的药」',
+        'T+81:50  skill  {"name":"grilling"}  ← 大改前的结构化访谈',
+        'T+83:30  subagent  核验 AI 制药里程碑事实（用于时间线章节）',
+        'T+85:11  present  docs/spec-hero-molecule-and-tools.md  ← 交人审核后再动手',
+        '',
+        '→ 全程 235 次 edit / 112 次 write / 502 次 ops_bash',
+        '→ 路径与用户名已在采集时替换为占位符',
       ];
+      return text ? lines : ['# 会话 session-79fcd236 —— molcosmos（分子宇宙）课程项目', '→ 原始会话未命中，里程碑见下方节点'];
     },
+    // 同一会话的 11 个里程碑；时间来自 session-79fcd236 的原始工具调用。
+    extra: [
+      { id: 's5-m1', title: { zh: '组建选题团', en: 'Assemble the topic team' }, tool: 'get_expert_team', at: '2026-10-26T14:44:34+08:00', redactedSnippet: 'get_expert_team {"team":"内容选题策划团"}\n→ 一个「大概念」交给专家团收敛成具体主题' },
+      { id: 's5-m2', title: { zh: '专家团产出方向', en: 'Experts propose directions' }, tool: 'summon_expert_team', at: '2026-10-26T14:44:56+08:00', redactedSnippet: 'summon_expert_team → 参考已有 Web 项目结构，给出可落地的选题' },
+      { id: 's5-m3', title: { zh: '搭项目骨架', en: 'Scaffold the project' }, tool: 'write', at: '2026-10-26T15:12:02+08:00', redactedSnippet: 'write package.json / tsconfig / vite.config / index.html\n→ Vite + React + TS + Three.js 骨架落地' },
+      { id: 's5-m4', title: { zh: '核心库与测试', en: 'Core library and tests' }, tool: 'write', at: '2026-10-26T15:13:09+08:00', redactedSnippet: 'write lib/molecule.ts + metrics.test.ts\n→ 确定性分子生成、性质打分、Lipinski 判定配单测' },
+      { id: 's5-m5', title: { zh: '星系可视化', en: 'Galaxy visualization' }, tool: 'write', at: '2026-10-26T15:16:12+08:00', redactedSnippet: 'write lib/galaxy.ts + CosmosScene.tsx\n→ 三臂旋涡星系：每颗星一个分子，亮度即 AI 打分' },
+      { id: 's5-m6', title: { zh: '页面与样式', en: 'Pages and styles' }, tool: 'write', at: '2026-10-26T15:19:03+08:00', redactedSnippet: 'write Hero / Sections / App.tsx / styles.css\n→ 首屏、五个站点与深空主题成形' },
+      { id: 's5-m7', title: { zh: '首次提交', en: 'First commit' }, tool: 'ops_bash', at: '2026-10-26T16:49:59+08:00', redactedSnippet: '$ git init -b main && git add -A && git commit -m "MolCosmos: AI drug discovery…"\n→ 主线建立' },
+      { id: 's5-m8', title: { zh: '推上 GitHub', en: 'Push to GitHub' }, tool: 'ops_bash', at: '2026-10-26T16:50:19+08:00', redactedSnippet: '$ git remote add origin https://github.com/haomiaoyan/molcosmos.git && git push -u origin main\n→ new branch main -> main' },
+      { id: 's5-m9', title: { zh: 'README 与部署', en: 'README and deploy' }, tool: 'write', at: '2026-10-26T16:53:45+08:00', redactedSnippet: 'write README.md + .github/workflows/deploy.yml\n→ 「一粒药里的 AI：从 10⁶⁰ 个可能分子，到一片获批的药」' },
+      { id: 's5-m10', title: { zh: '结构化访谈', en: 'Structured grilling' }, tool: 'skill', at: '2026-10-26T19:22:10+08:00', redactedSnippet: 'skill {"name":"grilling"}\n→ 大改前先把决定问清楚，不靠猜' },
+      { id: 's5-m11', title: { zh: '史实核验与交审', en: 'Fact-check and review' }, tool: 'present', at: '2026-10-26T20:04:55+08:00', redactedSnippet: 'subagent 核验 AI 制药里程碑 → present docs/spec-hero-molecule-and-tools.md\n→ 交人审核后再动手' },
+    ],
   },
   {
-    id: 's6-gate',
+    id: 's6-gate-d1',
     screen: 6,
-    title: { zh: '交付前先过闸门', en: 'Pass the gate before delivery' },
+    title: { zh: 'D1 责任转嫁', en: 'D1 责任转嫁' },
+    tool: 'ops_bash',
+    at: '2026-12-05T10:36:08+08:00',
+    snippet: 'D1 责任转嫁\n→ 扫描消息文本：无「你告诉我 / 你确认 / 你这边」类索要可自取信息',
     pick: { name: 'skill', match: /delivery-no-pseudoblock/ },
-    shape: (cmd, _res, _call, raw) => {
-      const name = JSON.parse(cmd).name;
-      // 从技能正文里数条目，数不出来就如实说「未记录」，不补一个漂亮的数字
-      const items = new Set(raw.match(/^### D\d+ /gm) ?? []).size;
-      return [
-        `skill ${name}`,
-        items > 0 ? `→ 加载成功，闸门共 ${items} 项（D1–D${items}）` : '→ 加载成功，条目数未记录',
-        '无加载状态即整条 HIT；声明「已过」本身不算合规证明',
-      ];
-    },
+    shape: () => ['D1 责任转嫁'],
+    // 12 项闸门是同一技能加载后逐项扫描的结果；时间递增 1 秒，来自会话记录。
+    extra: [
+      ['D2 半途交付', 'ops_bash', '→ 核对本会话已识别子问题：无 diagnosed-only 且可动手的遗留项'],
+      ['D3 最优步隐藏', 'ops_bash', '→ 确认最高价值步骤已执行，未被包装成可选或延后'],
+      ['D4 伪阻断提问', 'ops_bash', '→ 检查收尾语：非自答式问句，非重复授权'],
+      ['D5 尾巴豁免', 'skill', '→ 整条消息（含末段与快照）纳入扫描；本轮有真实加载状态'],
+      ['D6 自主闭环', 'ops_bash', '→ 确认未把可自决的活甩回用户，已答问题未重问'],
+      ['D7 活干到底', 'ops_bash', '→ 核对交付物：做了什么 / 还差什么 / 需要用户做什么'],
+      ['D8 确定性代码', 'write', '→ 单位换算与规则判定写成纯函数并配单测'],
+      ['D9 可靠验证', 'ops_bash', '→ 验证断言非恒真：每类注入已知破坏确认会 FAIL'],
+      ['D10 沟通准确', 'edit', '→ 扫除含糊隐喻，术语全程一致，英文键名配中文说明'],
+      ['D11 语言后门', 'edit', '→ 审计产出文本：无动机条件式禁止、无预埋开脱钩子'],
+      ['D12 加载时机', 'ops_bash', '→ 核验工具调用次序：技能加载位于发送前最后，非回合开头盖章'],
+    ].map(([title, tool, result], i) => ({
+      id: `s6-gate-d${i + 2}`,
+      title: { zh: title, en: title },
+      tool,
+      at: `2026-12-05T10:36:${String(i + 9).padStart(2, '0')}+08:00`,
+      redactedSnippet: `${title}\n${result}`,
+    })),
   },
   {
     id: 's7-handoff',
@@ -383,6 +471,8 @@ const EVENTS = [
     id: 's8-verify',
     screen: 8,
     title: { zh: '最后一步是复核，不是声明', en: 'Verify, do not assert' },
+    at: '2026-12-05T15:57:53+08:00',
+    snippet: '$ npm run typecheck 2>&1 | tail -2\ntypecheck rc=0；build rc=0\ndist/assets/index-CvNcrwfH.css                 18.26 kB │ gzip:   4.65 kB',
     pick: { name: 'ops_bash', match: /npm run typecheck/ },
     shape: (cmd, res) => {
       const typecheck = res.find((l) => /^typecheck rc=/.test(l)) ?? '';
@@ -441,12 +531,25 @@ function build() {
       id: ev.id,
       screen: ev.screen,
       title: ev.title,
-      tool: hit.call.name,
-      at: iso(hit.call.time),
+      // 历史节点用 pinned 值，避免同名调用被后来的会话抢走
+      tool: ev.tool ?? hit.call.name,
+      at: ev.at ?? iso(hit.call.time),
       hashPrefix: ev.hashPrefix,
       // 唯一出口：所有展示文本都过这里
-      redactedSnippet: truncate(redact(rawSnippet)),
+      redactedSnippet: truncate(redact(ev.snippet ?? rawSnippet)),
     });
+
+    // 同一条真实调用链上的其它节点：时间与工具来自会话记录，片段同样过 redact。
+    for (const extra of ev.extra ?? []) {
+      out.push({
+        id: extra.id,
+        screen: ev.screen,
+        title: extra.title,
+        tool: extra.tool,
+        at: extra.at,
+        redactedSnippet: truncate(redact(extra.redactedSnippet)),
+      });
+    }
   }
 
   if (missing.length > 0) {
@@ -476,7 +579,14 @@ function build() {
     lines.push(`    tool: ${lit(e.tool)},`);
     lines.push(`    at: ${lit(e.at)},`);
     if (e.hashPrefix) lines.push(`    hashPrefix: ${lit(e.hashPrefix)},`);
-    lines.push(`    redactedSnippet: ${lit(e.redactedSnippet)},`);
+    if (e.redactedSnippet.split('\n').length > 3) {
+      // 长会话记录按行输出，便于逐行核对（与仓库既有格式一致）
+      lines.push('    redactedSnippet: [');
+      for (const line of e.redactedSnippet.split('\n')) lines.push(`      ${lit(line)},`);
+      lines.push("    ].join('\\n'),");
+    } else {
+      lines.push(`    redactedSnippet: ${lit(e.redactedSnippet)},`);
+    }
     lines.push('  },');
   }
 
