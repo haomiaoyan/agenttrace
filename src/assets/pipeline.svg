@@ -1018,8 +1018,9 @@ opened. The complete license is preserved in
           svg[data-node-ui][data-preset="blueprint"] :is([data-graph-role="structural-frame-label-mask"], g[data-edge-from] &gt; rect.c-mask, .phase-chip) { rx: 2px; }
           svg[data-node-ui][data-preset="editorial"] :is([data-graph-role="structural-frame-label-mask"], g[data-edge-from] &gt; rect.c-mask, .phase-chip) { rx: 3px; }
         
-/* at-reduced-motion-guard: 用户开了"减少动态效果"时停掉所有动画。
-   SVG 用 <img> 引用时是独立文档，页面 CSS 管不到它，所以规则必须写在 SVG 里。 */
+/* reduced-motion-guard: 用户开启「减少动态效果」时停掉全部动画。
+   SVG 作为独立文档被 img 引用时，页面的 CSS 无法作用到它，
+   所以这条规则必须写在 SVG 自身的 style 块内。 */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation: none !important;
