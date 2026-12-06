@@ -832,10 +832,12 @@ async function runReducedMotion(browser, { reduce = true } = {}) {
   };
 
   if (reduce) {
+    // 不能硬编码 canvas 数量：s7 已从手绘 canvas 换成静态 SVG，
+    // 数量随实现变化。这里只要求"页面上存在的 canvas 全部静止"。
     const pass =
       mediaReduce === true &&
       mediaMotionOk === false &&
-      canvases === 5 &&
+      canvases >= 1 &&
       hasPixels &&
       idle.loop === 0 &&
       scroll.loop === 0 &&

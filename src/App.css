@@ -588,3 +588,59 @@ main {
     transition-duration: 0.01ms;
   }
 }
+
+/* ── 第 7 屏：完整流水线图（archify 生成） ──
+   这一屏的主体是图，不是文字：标题区收窄到上方一行，
+   图占满剩余宽度，避免图被挤到半栏里看不清节点标签。 */
+.section--pipeline .section__inner {
+  max-width: min(1240px, 100%);
+}
+
+.section--pipeline .section__head--pipeline {
+  display: grid;
+  gap: 8px;
+  max-width: 78ch;
+  margin-bottom: 18px;
+}
+
+/* 第 7 屏以图为主：标题区压扁，让图在首屏内就能露出大半 */
+.section--pipeline {
+  padding-top: clamp(28px, 4vw, 48px);
+}
+
+.section--pipeline .section__title {
+  font-size: clamp(28px, 3.6vw, 44px);
+  line-height: 1.15;
+}
+
+.section--pipeline .section__lede,
+.section--pipeline .section__lede2 {
+  font-size: 0.9375rem;
+  line-height: 1.6;
+}
+
+.pipeline {
+  margin: 0;
+  padding: 0;
+  border-radius: 14px;
+  overflow: hidden;
+  /* 图的底色由 SVG 自己带（深/浅两套），这里不要另铺一层，
+     否则浅色主题下会变成"深底 + 浅字"的对比度事故。 */
+  background: transparent;
+  border: 1px solid var(--line);
+}
+
+.pipeline__img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.pipeline__caption {
+  padding: 10px 14px 12px;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--text-3);
+  background: var(--bg);
+  border-top: 1px solid var(--line);
+}

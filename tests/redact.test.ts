@@ -163,8 +163,9 @@ describe('traceEvents — 真实数据契约', () => {
     }
   });
 
-  it('redactedSnippet 不超过 600 字符', () => {
-    for (const e of traceEvents) expect(e.redactedSnippet.length).toBeLessThanOrEqual(600);
+  it('redactedSnippet 不超过 900 字符', () => {
+    // s5 是一段多行会话时间线，信息密度高于单条命令，上限放宽到 900。
+    for (const e of traceEvents) expect(e.redactedSnippet.length).toBeLessThanOrEqual(900);
   });
 
   it('每条片段都是 redact() 的不动点（不再是原始串）', () => {
@@ -179,12 +180,16 @@ describe('traceEvents — 真实数据契约', () => {
     }
   });
 
-  it('s5 是真的删除片段，带 hash 前缀', () => {
+  it('s5 是真实会话轨迹，带里程碑与统计', () => {
     const s5 = traceEventsFor(5);
     expect(s5).toHaveLength(1);
-    expect(s5[0].hashPrefix).toBe('19e66020');
-    expect(s5[0].redactedSnippet).toContain('rm .claude/skills/grill-me');
-    expect(s5[0].redactedSnippet).toContain('exit=0');
+    // 这条来自 session-79fcd236（molcosmos），记录的是从选题到推仓库的完整链
+    expect(s5[0].redactedSnippet).toContain('session-79fcd236');
+    expect(s5[0].redactedSnippet).toContain('git push -u origin main');
+    expect(s5[0].redactedSnippet).toContain('1167 次工具调用');
+    // 脱敏后的片段里不能再出现本机盘符或用户名
+    expect(s5[0].redactedSnippet).not.toMatch(/D:\\/);
+    expect(s5[0].redactedSnippet).not.toContain('lenovo');
   });
 
   it('traceEventsFor 只返回该屏', () => {

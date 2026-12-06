@@ -3,13 +3,13 @@ import TopBar from './components/TopBar';
 import ScrollProgress from './components/ScrollProgress';
 import BackToTop from './components/BackToTop';
 import RawSnippetButton from './components/RawSnippetButton';
-import { dict, useI18n } from './i18n';
+import { useI18n } from './i18n';
 import { useTheme } from './theme';
 import { useActiveSection } from './hooks/useActiveSection';
 import { CanvasMount } from './canvas/CanvasMount';
 import { startTraceGraph } from './canvas/TraceGraph';
 import { startRepoGraph } from './canvas/RepoGraph';
-import { startStageFlow } from './canvas/StageFlow';
+import pipelineSvg from './assets/pipeline.svg';
 import { setupScrollAnimations } from './lib/gsapSetup';
 import { traceEventsFor } from './data/trace.generated';
 import { repos } from './data/repos.generated';
@@ -46,12 +46,8 @@ export default function App() {
     label: t(`nav.${id}`),
   }));
 
-  // 八阶段标签：canvas 里要按当前语言画文字，所以从同一份字典取，
-  // 不在 canvas 模块里再抄一遍翻译
-  const stageNodes = STAGE_IDS.map((id) => ({
-    id,
-    label: { zh: dict.zh[id] ?? id, en: dict.en[id] ?? id },
-  }));
+  // s7 改用 archify 生成的完整流水线图（pipeline.svg），
+  // 不再在 canvas 里画八阶段——图上信息密度远高于手绘版本。
 
   // 三个 canvas 各拿自己那屏的事件。这里在渲染期算一次就够：
   // 数据是模块级常量，语言切换不影响它（标签由 canvas 按 lang 自己取）。
@@ -231,16 +227,17 @@ export default function App() {
             <div className="section__stage">
               <div className="logline">
                 <div className="logline__row">
-                  <span className="logline__t">T+00:12</span>
-                  {/* 这两条是 s5 事件的摘要行，数字与下方展开的 redactedSnippet 同源 */}
+                  <span className="logline__t">T+09:20</span>
+                  {/* 这两条是 s5 事件的摘要行，与下方展开的 redactedSnippet 同源 */}
                   <span className="logline__cmd">
-                    rm .claude/skills/<em>grill-me</em> .claude/skills/<em>grilling</em>
+                    git remote add origin
+                    <em> github.com/haomiaoyan/molcosmos</em>
                   </span>
                 </div>
                 <div className="logline__row">
-                  <span className="logline__t">T+00:13</span>
+                  <span className="logline__t">T+85:11</span>
                   <span className="logline__cmd">
-                    {t('s5.logLabel')} → 19e66020 / ec91c3f6
+                    {t('s5.logLabel')} → 46 轮 / 1167 次调用
                   </span>
                 </div>
                 {/* D15：入口展开的是 s5 事件的 redactedSnippet，标签明写「已脱敏」 */}
@@ -249,19 +246,6 @@ export default function App() {
                   label={t('s5.snippetLabel')}
                 />
               </div>
-              <figure
-                className="stage stage--wide"
-                data-figure="trace-graph"
-                data-reveal
-                style={{ marginTop: 16 }}
-              >
-                <CanvasMount
-                  id="canvas-s5"
-                  ariaLabel={t('s5.canvas')}
-                  start={(canvas, o) => startTraceGraph(canvas, s5Events, o)}
-                />
-                <figcaption className="stage__caption">{t('s5.canvas')}</figcaption>
-              </figure>
             </div>
           </div>
         </section>
@@ -304,10 +288,10 @@ export default function App() {
           </div>
         </section>
 
-        {/* ── 7 交付：八阶段流程图 ── */}
-        <section id="s7" className="section" data-split aria-labelledby="s7-title">
+        {/* ── 7 交付：完整流水线图（archify 生成，整屏以图为主） ── */}
+        <section id="s7" className="section section--pipeline" aria-labelledby="s7-title">
           <div className="section__inner">
-            <div className="section__head">
+            <div className="section__head section__head--pipeline">
               <p className="section__kicker">{t('s7.kicker')}</p>
               <h2 id="s7-title" className="section__title">
                 {t('s7.title')}
@@ -315,26 +299,24 @@ export default function App() {
               <p className="section__lede">{t('s7.lede')}</p>
               <p className="section__lede2">{t('s7.lede2')}</p>
             </div>
-            <div className="section__stage">
-              <figure className="stage stage--wide" data-figure="stage-flow" data-reveal>
-                <CanvasMount
-                  id="canvas-s7"
-                  ariaLabel={t('s7.canvas')}
-                  start={(canvas, o) => startStageFlow(canvas, stageNodes, o)}
-                />
-                <figcaption className="stage__caption">{t('s7.canvas')}</figcaption>
-              </figure>
-              {/* 八阶段的文字版：canvas 未挂载时流程仍可读，
-                  挂载后这里同时是 canvas 的无障碍等价文本 */}
-              <ol className="flow" data-reveal>
-                {STAGE_IDS.map((id, i) => (
-                  <li key={id} className="flow__step">
-                    <span className="flow__num">{String(i + 1).padStart(2, '0')}</span>
-                    <span className="flow__label">{t(id)}</span>
-                  </li>
-                ))}
-              </ol>
-            </div>
+            <figure className="pipeline" data-reveal>
+              <img
+                className="pipeline__img"
+                src={pipelineSvg}
+                alt={t('s7.canvas')}
+                decoding="async"
+              />
+              <figcaption className="pipeline__caption">{t('s7.canvas')}</figcaption>
+            </figure>
+            {/* 八阶段的文字版：图不可见时流程仍可读，同时是图的等价文本 */}
+            <ol className="flow" data-reveal>
+              {STAGE_IDS.map((id, i) => (
+                <li key={id} className="flow__step">
+                  <span className="flow__num">{String(i + 1).padStart(2, '0')}</span>
+                  <span className="flow__label">{t(id)}</span>
+                </li>
+              ))}
+            </ol>
           </div>
         </section>
 

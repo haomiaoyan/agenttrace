@@ -71,8 +71,8 @@ export const dict: { zh: Record<string, string>; en: Record<string, string> } = 
     's5.kicker': '05 · 工具调用',
     's5.title': '每一步都留证',
     's5.lede':
-      '删除两个符号链接、复核一次 SHA-256，这类动作在日志里只有一行。但正是这些行，让「我确实做过」从声明变成可核验的记录。',
-    's5.lede2': '每段记录都可以展开原文，路径与用户名已在采集时替换为占位符。',
+      '下面展开的是另一场真实会话（session-79fcd236）的执行记录：从「只有一个大概念」到仓库建好、README 写完、推上 GitHub，中间插了一轮结构化访谈和一次子代理核验。46 轮对话，1167 次工具调用。',
+    's5.lede2': '记录可以逐行核对原始文本；路径与用户名已在采集时替换为占位符。',
     's5.canvas': '工具调用时间线',
     's5.snippetLabel': '查看原始记录（已脱敏）',
 
@@ -84,11 +84,11 @@ export const dict: { zh: Record<string, string>; en: Record<string, string> } = 
     's6.canvas': '闸门项逐条状态',
 
     's7.kicker': '07 · 交付',
-    's7.title': '八阶段的流水线',
+    's7.title': '一次任务的全貌',
     's7.lede':
-      '需求澄清 → 计划 → 独立审查 → 验证并修订 → 设计说明书 → 第二轮审查与实测校正 → 交接 → 实现。任何一个阶段被打回，都回到上一个阶段重新走。',
-    's7.lede2': '这条流水线的形状，就是这一页的骨架。',
-    's7.canvas': '阶段流程图',
+      '下面这张图是另一场真实会话的完整轨迹：从一句「医学人工智能导论的项目」，到专家团产出选题、人拍板、建仓写码 235 次、缺陷回环、整站换成 Apple 风格，最后上线。46 轮对话，1167 次工具调用。',
+    's7.lede2': '它不是示意图——每个节点都能在上面的日志里找到对应的一次实际动作。',
+    's7.canvas': '完整任务流程图：四条泳道（人的决策 / 编排与规划 / 工具执行 / 产物与交付）与三个执行阶段',
 
     's8.kicker': '08 · 尾声',
     's8.title': '技术深度不在形容词里',
@@ -135,7 +135,7 @@ export const dict: { zh: Record<string, string>; en: Record<string, string> } = 
     'stage.7': '交接',
     'stage.8': '实现',
 
-    's5.logLabel': 'sha256sum 复核',
+    's5.logLabel': '会话统计',
     's1.fact1v': '08',
     's1.fact2v': '15',
     's1.fact3v': '16',
@@ -202,9 +202,9 @@ export const dict: { zh: Record<string, string>; en: Record<string, string> } = 
     's5.kicker': '05 · Tool calls',
     's5.title': 'Every step leaves a trace',
     's5.lede':
-      'Deleting two symlinks, re-checking one SHA-256 — actions like these are a single line in a log. Those lines are what turns "I did it" from a claim into a verifiable record.',
+      'What expands below is the execution record of another real session (session-79fcd236): from "I only have a rough concept" to a scaffolded repo, a written README, and a push to GitHub — with a structured interview and a sub-agent fact-check in between. 46 turns, 1167 tool calls.',
     's5.lede2':
-      'Each record expands to its source text; paths and usernames were replaced with placeholders at collection time.',
+      'Each record can be checked line by line; paths and usernames were replaced with placeholders at collection time.',
     's5.canvas': 'Tool call timeline',
     's5.snippetLabel': 'View raw record (redacted)',
 
@@ -217,11 +217,11 @@ export const dict: { zh: Record<string, string>; en: Record<string, string> } = 
     's6.canvas': 'Gate item status',
 
     's7.kicker': '07 · Delivery',
-    's7.title': 'An eight-stage pipeline',
+    's7.title': 'One run, end to end',
     's7.lede':
-      'Clarify → plan → independent review → verify and revise → design spec → second review with measured corrections → hand-off → implement. Any stage can send the run back to the previous one.',
-    's7.lede2': 'The shape of that pipeline is the skeleton of this page.',
-    's7.canvas': 'Stage flow diagram',
+      'The diagram below is the full trail of another real session: from a single line — "a project for my medical-AI course" — through an expert panel proposing topics, a human picking one, 235 edits while building, a defect loop, a full restyle to Apple design, and finally going live. 46 turns, 1167 tool calls.',
+    's7.lede2': 'It is not a sketch: every node maps to an actual action recorded in the logs above.',
+    's7.canvas': 'Full task diagram: four swimlanes (human decisions / orchestration / tool execution / artifacts) across three execution phases',
 
     's8.kicker': '08 · Coda',
     's8.title': 'Depth is not an adjective',
@@ -266,7 +266,7 @@ export const dict: { zh: Record<string, string>; en: Record<string, string> } = 
     'stage.7': 'Hand-off',
     'stage.8': 'Implement',
 
-    's5.logLabel': 'sha256sum check',
+    's5.logLabel': 'Session stats',
     's1.fact1v': '08',
     's1.fact2v': '15',
     's1.fact3v': '16',
