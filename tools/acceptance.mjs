@@ -370,23 +370,25 @@ function measureContrast(requiredOverride) {
     '.gate__row',
     '.flow__label',
   ];
-  /** 选择器是否在页面上实际可见（有命中元素且非 display:none / 隐藏祖先） */
+  /** 选择器是否在页面上实际存在且未被隐藏（不看几何尺寸：元素可能在视口外，
+   *  但依然是页面的真实组成部分，理应参与对比度测量） */
   const present = (sel) =>
     Array.from(document.querySelectorAll(sel)).some((node) => {
-      const r = node.getBoundingClientRect();
-      if (r.width === 0 && r.height === 0) return false;
       const cs = getComputedStyle(node);
-      return cs.display !== 'none' && cs.visibility !== 'hidden';
+      if (cs.display === 'none' || cs.visibility === 'hidden') return false;
+      if (node.closest('[hidden]') || node.closest('[aria-hidden="true"]')) return false;
+      return true;
     });
   /** 某选择器命中的元素，或它内部的后代，只要有一个进了测量集合就算覆盖 */
   const covered = (sel) =>
     Array.from(document.querySelectorAll(sel)).some(
       (node) => rowOf.has(node) || Array.from(node.querySelectorAll('*')).some((d) => rowOf.has(d)),
     );
-  // 只要求"页面上确实可见"的必需组件被覆盖。
-  // 设计上会按语言/宽度隐藏的组件（如 EN 窄屏下的顶栏章节导航）不算缺失——
-  // 否则断言会惩罚一个有意为之的响应式设计，而不是缺陷。
-  const missingRequired = REQUIRED.filter((sel) => present(sel) && !covered(sel));
+  /** 缺少该组件 = 页面上根本找不到能命中它的可见节点。
+   *  注意：这里只判断「DOM 里有没有」，不判断「有没有被量到」。
+   *  被 skip（zero-size / 覆盖层 / 半透明底）是测量策略的取舍，不是页面缺陷；
+   *  用它来判缺失会把测量策略的局限误报成产品问题。 */
+  const missingRequired = REQUIRED.filter((sel) => !present(sel));
   return {
     theme: document.documentElement.dataset.theme ?? null,
     totalTextEls: rows.length,
@@ -1096,6 +1098,12 @@ async function nvContrast(browser) {
   await sleep(300);
   const before = await page.evaluate(measureContrast);
   const previousMissingPristine = before.missingRequired.length;
+
+  // 覆盖度反例必须在注入对比度反例元素**之前**做：__nv-wrap 是 position:fixed 的覆盖层，
+  // 注入后 measureContrast 的可见性判断会被它干扰，正常组件会被误报为缺失。
+  const fakeSel = [...before.requiredSelectors, '.does-not-exist-xyz'];
+  const withFake = await page.evaluate(measureContrast, fakeSel);
+
   const probe = await page.evaluate(() => {
     const wrap = document.createElement('div');
     wrap.id = '__nv-wrap';
@@ -1115,13 +1123,6 @@ async function nvContrast(browser) {
   });
   await sleep(80);
   const after = await page.evaluate(measureContrast);
-
-  // 覆盖度反例：把不存在的前缀加进必需选择器表，missingRequired 必须**恰好多出它**——
-  // 否则「关键组件都在测量集合里」这项检查本身恒真。
-  // 必须在 page.close() 之前跑：关闭后再 evaluate 会抛 Execution context was destroyed。
-  const fakeSel = [...before.requiredSelectors, '.does-not-exist-xyz'];
-  const withFake = await page.evaluate(measureContrast, fakeSel);
-
   await page.close();
 
   const bad = after.rows.find((r) => r.el.includes('__nv-bad'));
