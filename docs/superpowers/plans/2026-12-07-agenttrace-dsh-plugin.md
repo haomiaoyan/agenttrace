@@ -12,11 +12,14 @@
 
 ## Global Constraints
 - 用创造模式（ptc）的 `plugin_manager` 创建/安装；不在 profile 目录手改 package.json/cordis.patch.yml。
+- **`engines.dsh` 必须写 `>=0.2.0 <0.3.0`。** 运行时是 `0.2.2-rc.5`（桌面应用版本 `2.0.24-next` 不参与比较）；写 `>=2.0.0` 会被 `incompatible-version` 拒装。
+- **`dsh.client.platform` 是必填字段**，Web 端取 `'web'`；只写 `inject`/`immediately` 不够。
+- `install_bundle` 的 target **接受绝对本地目录**（其 `invalid-spec` 提示明确列出 "absolute local directory"），不需要先 `npm pack`。
 - 不替换 app root、不挂第二个应用到 body、不用 iframe 承载独立 HTML。
 - 不 require 任何 `@deepseek-ai/dsh-client-*` 模块；自己写控件。
 - 容器样式只用 `--dsw-alias-*` token；颜色值只用于图表语义色。
 - UI 文案只写数据标签，不写叙事/客套句。
-- 当前会话未挂载 `cordis_inspect_*`：slot props/尺寸未经实时核查，第一版按模板 `conversation.composer.dock` 假定，安装后必须实测。
+- 当前会话已挂载 `cordis_inspect_*`：可用 `Slots.listSubTree` 查 slot 与占用者、`Theme.listTokens` 枚举 `--dsw-*` token 名。已核实 `conversation.composer.dock` 存在但 `ownerProps` 为空且已有 7 个占用者，是输入框下方的环境条而非面板；过窄时退到 `sidebar.right.pane.tab` 或 `plugins.detail.section`。安装后必须实测。
 
 ## Review Focus
 - 深浅主题切换后两张图是否仍可读 → Task 3 的主题 token 审查 + Task 6 运行时双主题核对。
@@ -69,8 +72,12 @@ Expected: rc=0；`grep -c 'insert' plugin/cordis.patch.yml` = 1。
 - Modify（仅读取，不改）: `agenttrace/src/data/repos.generated.ts`、`agenttrace/src/data/trace.generated.ts`
 
 **Interfaces:**
-- Consumes: `repos`（16 条：name、commits、lastCommit）、`traceEventsFor(5)`（12 条：title、at）
+- Consumes: `repos`（16 条：**`id`、`commitCount`、`lastCommit`**）、`traceEventsFor(5)`（12 条：`id`、`title`、`at`）
 - Produces: `client/data.json` = `{"repos":[...], "milestones":[...]}`
+
+> 字段名以 `src/canvas/RepoGraph.tsx` 的 `RepoNode` 为准：是 `id` / `lastCommit` / `commitCount`，**不是** `name` / `commits`。取错字段会得到 `undefined`，16 条断言必挂。
+
+> **12 条里有 1 条要单独决定**：`s5-molcosmos-push` 标题为「从选题到上线：一次真实的交付链」——叙事句，违反 spec「只写数据标签」；且 `at=15:38:02` 落在 `s5-m6`(15:19) 与 `s5-m7`(16:49) 之间，按 `at` 排序会插进时间线正中。**要么换成数据标签，要么剔除并声明"11 节点"**；不要原样带入。
 
 - [ ] **Step 1: 写提取脚本**
 
@@ -119,8 +126,8 @@ Run: `node --check plugin/client.js`
 
 - [ ] **Step 1: 用创造模式的 plugin_manager 安装本地 bundle 做开发验证**
 
-调用 `plugin_manager action: install_bundle`，target 为 `agenttrace/plugin` 的绝对路径。这一步只验证插件本身可用；市场索引里的 git 源要等发布 commit 确定后再填（Task 5）。
-Expected: 返回 `application: applied`，bundle 与插件行均出现；若 `restart-required` 则记录。
+调用 `plugin_manager action: install_bundle`，target 为 `D:\ai项目（自用）\agenttrace\plugin` 的**绝对本地目录**（工具明确接受 "absolute local directory"，不需要先 `npm pack`）。这一步只验证插件本身可用；市场索引里的 git 源要等发布 commit 确定后再填（Task 5）。
+Expected: 返回 `application: applied`；`restart-required` 时记录 `restartReason` 后继续；`failed` 时按 `error.code` 处理——`already-installed` 要先 `remove_bundle` 再装，`incompatible-version` 见 Global Constraints 的 `engines.dsh` 约束，**不要加版本豁免**。
 
 - [ ] **Step 2: 验证安装结果**
 
@@ -129,25 +136,27 @@ Expected: 返回 `application: applied`，bundle 与插件行均出现；若 `re
 ### Task 5: 生成市场索引与发布物料
 
 **Files:**
-- Create: `agenttrace/plugin-market/index.json`
-- Create: `agenttrace/plugin-market/README.md`（用户添加索引的说明）
+- Create: `agenttrace/public/plugin-market/index.json`（**放 `public/` 才会进 dist**；放仓库根会被 Pages 404）
+- Create: `agenttrace/public/plugin-market/README.md`（用户添加索引的说明）
 - Modify: `agenttrace/README.md`（顶部加「DSH 插件」小节）
 
 **Interfaces:**
 - Consumes: Task 1 的 package.json/locale/icon、发布用的 GitHub 仓库 URL 与 commit SHA
 - Produces: 可被 `parseMarketIndex` 校验通过的 format 1 索引
 
+> **托管路径已实测**：`deploy.yml` 只 `upload-pages-artifact` 了 `dist`，仓库根的 `plugin-market/` 不会进产物。`https://haomiaoyan.github.io/agenttrace/` 返回 200，而 `/agenttrace/plugin-market/index.json` 返回 **404**。放进 `public/`（`public/pipeline.html` 就是这么进 dist 的）后，URL 为 `https://haomiaoyan.github.io/agenttrace/plugin-market/index.json`。索引必须 2xx 且**不得重定向**。
+
 - [ ] **Step 1: 写索引 JSON**
 
-顶层 `format: 1`、`title`、`description`、`metadata: { categories: {}, labels: {}, sortKeys: {} }`、`plugins: [...]`。插件条目的 `name` 与 package.json 一致；`title`/`description` 用 LocalizedText；`icon` 用发布后的绝对 URL；`versions[0]` 填 `version`、`publishTimestamp`（Unix 秒）、`source: { type: 'git', url: <canonical https repo>, commit: <40-hex SHA>, path: 'plugin' }`、`engines: { dsh: '>=2.0.0' }`。
+顶层 `format: 1`、`title`（LocalizedText，必填）、`description`、`metadata: { categories: {}, labels: {}, sortKeys: {} }`、`plugins: [...]`。插件条目的 `name` 必须匹配 npm 包名规则；`title`/`description` 用 LocalizedText；`icon` 用相对路径（按索引 URL 解析）或绝对 https URL；`versions[0]` 填**精确 SemVer** `version`、`publishTimestamp`（整数 Unix 秒，`[0, 10^11)`）、`source: { type: 'git', url: <canonical https repo>, commit: <40 位小写 SHA>, path: 'plugin' }`、`engines: { dsh: '>=0.2.0 <0.3.0' }`。
 
 - [ ] **Step 2: 用 DSH 自带校验器验证索引**
 
-调用已安装 `@deepseek-ai/dsh-plugin-market-index` 的 `parseMarketIndex(value, url)`（通过 Electron 运行时 require），Expected: 不抛 `MarketIndexError`；再调用 `marketInstallTarget(name, version)`，Expected: 返回固定 commit 的 `git+https` spec 且含 `path: plugin`。
+调用已安装 `@deepseek-ai/dsh-plugin-market-index` 的 `parseMarketIndex(value, indexUrl)`——**第二个参数必须是绝对 URL**（相对 icon 靠它解析），Expected: 不抛 `MarketIndexError`；再调用 `marketInstallTarget(name, version)`，Expected: 返回形如 `git+https://github.com/haomiaoyan/agenttrace.git#<40-hex>&path:/plugin` 的固定 commit spec。
 
 - [ ] **Step 3: 写用户说明**
 
-`plugin-market/README.md` 写清：索引 URL、在 Discover 设置中添加索引的步骤、安装后在哪里看到两张图、版本更新方式（发新 commit + 更新索引）。
+`public/plugin-market/README.md` 写清：索引 URL、在 Discover 设置中添加索引的步骤、安装后在哪里看到两张图、版本更新方式（发新 commit + 更新索引里的 `commit`/`version`/`publishTimestamp` + 再 push；索引不指向自己的 commit）。
 
 同时给站点根 `README.md` 顶部加「DSH 插件」小节：两张图（16 仓库活跃度、12 工具里程碑）、索引 URL、与作品集站点的关系。只加小节，不删改原有作品集内容。
 
@@ -157,12 +166,14 @@ Expected: 返回 `application: applied`，bundle 与插件行均出现；若 `re
 
 - [ ] **Step 1: 页面验证**
 
-用已连接的 DSH 页面（不新开浏览器）查看插件渲染：两张图出现、无 `slot entry crashed` 控制台错误、深浅主题切换后可读、窄视口下横向滚动可用。若当前会话无浏览器控制，如实报告未验证项。
+用已连接的 DSH 页面（不新开浏览器，URL 从运行时上下文读，端口会变）验证。先用 `cordis_inspect_query`（`client` / `Slots` / `listSubTree`，`{"root":"conversation.composer.dock"}`）确认 slot 与占用者；`conversation.composer.dock` 的 `ownerProps` 为空且已有 7 个占用者，若过窄改注入 `sidebar.right.pane.tab` 或 `plugins.detail.section`。
+
+可断言判据（缺一即失败）：16 个仓库名可见（含 `molcosmos`、`agenttrace`）；条形图最大值 `63`；里程碑标题可见（含 `组建选题团`、`推上 GitHub`）；控制台无 `slot entry crashed`；深浅主题切换后仍可读。
 
 - [ ] **Step 2: UX 审查**
 
-按 `references/verification.md` 做一次 UX 审查（可发现性、主流程、反馈、视觉一致性）；无子 agent 时自审并声明。
+按 `dsh-doc` skill 的 `references/verification.md` 做一次 UX 审查（可发现性、主流程、反馈、视觉一致性）；无子 agent 时自审并声明。
 
 - [ ] **Step 3: 修复与收尾**
 
-修复审查发现的范围内缺陷，重新验证；报告插件位置、验证状态、未验证项。
+修复审查发现的范围内缺陷，重新验证；报告插件位置、验证状态、未验证项。回退用 `plugin_manager` `action: remove_bundle`（target 为 bundle 包名，先 `list_bundles` 确认标识）。
